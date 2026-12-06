@@ -14,7 +14,7 @@ object AppSettings {
 
     enum class ResolutionMode { AUTO, CUSTOM }
     enum class UsbRoleOverride { AUTO, FORCE_ACCESSORY, FORCE_HOST }
-    enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT }
+    enum class AaAudioRoute { BT_PREFERRED, DEVICE_ONLY, PHONE_DIRECT, CARBIT_EXPERIMENTAL }
     enum class CarOrientation { AUTO, LANDSCAPE, PORTRAIT }
     enum class AaFillMode { FIT, FILL }
 
@@ -186,10 +186,13 @@ object AppSettings {
             else -> AaFillMode.FIT
         }
 
+    fun carbitMicEnabled(context: Context): Boolean = prefs(context).getBoolean("aa_carbit_mic", false)
+
     fun aaAudioRoute(context: Context): AaAudioRoute =
         when (prefs(context).getString("aa_audio_route", "phone_direct")) {
             "device_only" -> AaAudioRoute.DEVICE_ONLY
             "bt_preferred" -> AaAudioRoute.BT_PREFERRED
+            "carbit_experimental" -> AaAudioRoute.CARBIT_EXPERIMENTAL
             else -> AaAudioRoute.PHONE_DIRECT
         }
 
@@ -249,6 +252,7 @@ object AppSettings {
         val v = when (route) {
             AaAudioRoute.DEVICE_ONLY -> "device_only"
             AaAudioRoute.BT_PREFERRED -> "bt_preferred"
+            AaAudioRoute.CARBIT_EXPERIMENTAL -> "carbit_experimental"
             AaAudioRoute.PHONE_DIRECT -> "phone_direct"
         }
         prefs(context).edit().putString("aa_audio_route", v).apply()
@@ -294,4 +298,10 @@ object AppSettings {
         prefs(context).edit().apply {
             if (name != null) putString("auto_connect_bt_name", name) else remove("auto_connect_bt_name")
         }.apply()
+
+    fun shizukuAutoStart(context: Context): Boolean =
+        prefs(context).getBoolean("shizuku_auto_start", false)
+
+    fun setShizukuAutoStart(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean("shizuku_auto_start", enabled).apply()
 }

@@ -91,6 +91,7 @@ class UsbLinkForegroundService : Service() {
     /** Bumped on every hotspot start so a discovery run from the previous attempt stops working. */
     private var discoveryAttempt = 0
 
+    private var carAttached = false
     private val parkingLocator by lazy { dev.caraalink.car.ParkingLocator(this) }
     private var everStreamed = false
     private var carLeft = false
@@ -142,6 +143,9 @@ class UsbLinkForegroundService : Service() {
         // A reconnect that streams again refills the budget; a dead link never streams, so it still gives up.
         if (it.phase == ConnectionPhase.STREAMING && it.link != CarLink.CABLE && it.wireless != WirelessPhase.IDLE) {
             handler.post { onWirelessStreaming() }
+        }
+        if (it.phase == ConnectionPhase.ATTACHED && it.link != CarLink.CABLE && it.wireless != WirelessPhase.IDLE) {
+            handler.post { onCarAttached() }
         }
         if (it.phase == ConnectionPhase.STREAMING) {
             handler.post {
@@ -214,6 +218,12 @@ class UsbLinkForegroundService : Service() {
             }
             ACTION_START_HOTSPOT -> beginHotspot()
             ACTION_START_SHARED_NETWORK -> beginSharedNetwork()
+            ACTION_STOP_WIRELESS_SEARCH -> {
+                if (wirelessTarget != null && !wirelessStreamed) {
+                    wirelessLog.log("car Bluetooth disconnected -- giving up the search")
+                    endWireless(WirelessPhase.IDLE)
+                }
+            }
             ACTION_STOP -> {
                 Log.i(TAG, "onStartCommand: ACTION_STOP")
                 stopping = true
@@ -637,7 +647,15 @@ class UsbLinkForegroundService : Service() {
         wirelessLog.log("hotspot: the car dialled in from $peer")
     }
 
+    private fun onCarAttached() {
+        if (carAttached) return
+        carAttached = true
+        wirelessLog.log("car attached -- waiting up to ${ATTACHED_WAIT_MS / 60_000}min for it to ask for video")
+        armWirelessTimeout(ATTACHED_WAIT_MS) { endWireless(WirelessPhase.FAILED) }
+    }
+
     private fun onWirelessStreaming() {
+        carAttached = false
         val hotspot = ConnectionStateHolder.snapshot.link == CarLink.HOTSPOT
         if (hotspot) markHotspotCar()
         // A session that streams is never abandoned to the waiting timeout, even if the car is still unnamed.
@@ -880,6 +898,10 @@ class UsbLinkForegroundService : Service() {
         /** mDNS plus a /24 sweep takes seconds; several passes cover a car that was still booting. */
         private const val MAX_HOTSPOT_DISCOVERY_ATTEMPTS = 6
         private const val HOTSPOT_DISCOVERY_RETRY_MS = 6_000L
+        private const val ATTACHED_WAIT_MS = 600_000L
+
+        const val ACTION_START_WIRELESS_SEARCH_GUARD = "unused"
+        const val ACTION_STOP_WIRELESS_SEARCH = "dev.caraalink.service.action.STOP_WIRELESS_SEARCH"
 
         const val ACTION_START_SNIFFER = "dev.caraalink.service.action.START_SNIFFER"
         const val ACTION_START_ADB_PROBE = "dev.caraalink.service.action.START_ADB_PROBE"

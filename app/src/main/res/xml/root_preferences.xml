@@ -71,6 +71,11 @@
             android:entryValues="@array/aa_audio_route_values"
             android:defaultValue="phone_direct" />
         <SwitchPreferenceCompat
+            android:key="aa_carbit_mic"
+            android:title="Mikrofon via CarbitLink"
+            android:summary="Gunakan mikrofon head unit mobil saat mode CarbitLink audio aktif"
+            android:defaultValue="false" />
+        <SwitchPreferenceCompat
             android:key="aa_auto_crop"
             android:title="Potong otomatis ke bentuk layar"
             android:summary="Android Auto menggambar pas dengan rasio layar mobil, tanpa bingkai hitam."

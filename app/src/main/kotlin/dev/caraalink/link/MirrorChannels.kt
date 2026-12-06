@@ -147,6 +147,9 @@ interface MirrorHost {
     fun onCaptureConfig(config: CaptureConfig)
     fun onStartVideo(): Boolean
     fun onTouch(action: Int, x: Int, y: Int)
+    /** Per-contact events from CarbitLink; legacy transports use slot zero. */
+    fun onTouch(action: Int, x: Int, y: Int, slot: Int) = onTouch(action, x, y)
+    fun onTouchCancel() = Unit
     fun onKey(key: Int)
     fun onDataStreamOpen(stream: MirrorStream)
     fun onDataStreamClosed(stream: MirrorStream)
@@ -197,6 +200,7 @@ class MirrorControlChannel(
 
     override fun onClose(stream: MirrorStream) {
         framers.remove(stream.localId)
+        host.onTouchCancel()
     }
 
     override fun onData(stream: MirrorStream, data: ByteArray) {
@@ -240,13 +244,16 @@ class MirrorControlChannel(
                 val evType = bb.short.toInt()
                 val x = bb.short.toInt()
                 val y = bb.short.toInt()
-                bb.short // slot
+                val slot = bb.short.toInt() and 0xFFFF
                 val key = bb.short.toInt() and 0xFFFF
                 when (evType) {
-                    1 -> host.onTouch(MotionEvent.ACTION_UP, x, y)
-                    2 -> host.onTouch(MotionEvent.ACTION_DOWN, x, y)
-                    3 -> host.onTouch(MotionEvent.ACTION_MOVE, x, y)
-                    4 -> host.onKey(key)
+                    1 -> host.onTouch(MotionEvent.ACTION_UP, x, y, slot)
+                    2 -> host.onTouch(MotionEvent.ACTION_DOWN, x, y, slot)
+                    3 -> host.onTouch(MotionEvent.ACTION_MOVE, x, y, slot)
+                    4 -> {
+                        logger.log("MIRROR screen key event type=$evType key=$key")
+                        host.onKey(key)
+                    }
                     else -> logger.log("MIRROR screen event type=$evType x=$x y=$y key=$key")
                 }
             }

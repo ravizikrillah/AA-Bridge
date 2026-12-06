@@ -13,4 +13,8 @@ package dev.caraalink.aa
 object AaReconnectBus {
     @Volatile
     var onVideoSettingsChanged: (() -> Unit)? = null
+
+    /** Set while a car is connected: Android Auto started playing media. */
+    @Volatile
+    var onAaMediaPlaying: (() -> Unit)? = null
 }

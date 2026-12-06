@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -160,6 +161,38 @@ fun SettingsScreen(
                 } else {
                     context.startActivity(Intent(context, dev.caraalink.settings.CompanionSetupActivity::class.java))
                 }
+            }
+            var shizukuStatus by remember { mutableStateOf(dev.caraalink.aa.HeadUnitAutoStart.status(context)) }
+            DisposableEffect(Unit) {
+                val listener = rikka.shizuku.Shizuku.OnRequestPermissionResultListener { code, _ ->
+                    if (code == dev.caraalink.aa.HeadUnitAutoStart.PERMISSION_REQUEST_CODE) {
+                        shizukuStatus = dev.caraalink.aa.HeadUnitAutoStart.status(context)
+                    }
+                }
+                rikka.shizuku.Shizuku.addRequestPermissionResultListener(listener)
+                onDispose { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(listener) }
+            }
+            val shizukuSub = when (shizukuStatus) {
+                dev.caraalink.aa.HeadUnitAutoStart.Status.OFF -> R.string.shizuku_status_off
+                dev.caraalink.aa.HeadUnitAutoStart.Status.NO_ANDROID_AUTO -> R.string.shizuku_status_no_aa
+                dev.caraalink.aa.HeadUnitAutoStart.Status.SHIZUKU_NOT_RUNNING -> R.string.shizuku_status_not_running
+                dev.caraalink.aa.HeadUnitAutoStart.Status.SHIZUKU_TOO_OLD -> R.string.shizuku_status_too_old
+                dev.caraalink.aa.HeadUnitAutoStart.Status.NEEDS_PERMISSION -> R.string.shizuku_status_needs_permission
+                dev.caraalink.aa.HeadUnitAutoStart.Status.READY -> R.string.shizuku_status_ready
+            }
+            SettingsRow(
+                painterResource(R.drawable.ic_server),
+                stringResource(R.string.settings_shizuku),
+                stringResource(shizukuSub),
+            ) {
+                if (shizukuStatus == dev.caraalink.aa.HeadUnitAutoStart.Status.NEEDS_PERMISSION) {
+                    dev.caraalink.aa.HeadUnitAutoStart.requestPermission()
+                } else {
+                    val next = !AppSettings.shizukuAutoStart(context)
+                    AppSettings.setShizukuAutoStart(context, next)
+                    if (next) dev.caraalink.aa.HeadUnitAutoStart.requestPermission()
+                }
+                shizukuStatus = dev.caraalink.aa.HeadUnitAutoStart.status(context)
             }
             SettingsRow(painterResource(R.drawable.ic_language), stringResource(R.string.settings_language), stringResource(R.string.settings_language_hint)) {
                 langDialog = true

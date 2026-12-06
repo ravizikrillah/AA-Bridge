@@ -1,6 +1,8 @@
 package dev.caraalink.aa
 
 import android.content.Context
+import dev.caraalink.link.CarbitAudioTransport
+import dev.caraalink.settings.AppSettings
 import android.os.Process
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
@@ -187,6 +189,49 @@ class AaSessionProbe(
     private var phoneMediaAudio = false
     private val shutdownAcked = java.util.concurrent.CountDownLatch(1)
 
+    @Volatile private var pcmPlayer: AaPcmPlayer? = null
+    @Volatile private var speechPlayer: AaPcmPlayer? = null
+    @Volatile private var speechStream = CarbitAudioTransport.Stream.TTS
+    @Volatile private var voiceRequested = false
+    @Volatile private var voiceFocus = false
+    @Volatile private var carbitMicCapture: AaCarbitMicCapture? = null
+    @Volatile private var carbitAudio: CarbitAudioTransport? = null
+
+    private fun stopMicrophone() {
+        voiceRequested = false
+        carbitMicCapture?.stop()
+        carbitMicCapture = null
+        micCapture?.stop()
+        micCapture = null
+    }
+
+    private fun carbitEnabled(): Boolean =
+        !config.preview && running.get() && carbitAudio != null &&
+            AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.CARBIT_EXPERIMENTAL
+
+    private fun speechKind(): CarbitAudioTransport.Stream =
+        if (voiceRequested || voiceFocus) CarbitAudioTransport.Stream.VR else CarbitAudioTransport.Stream.TTS
+
+    @Synchronized
+    internal fun attachCarbitAudio(audio: CarbitAudioTransport?) {
+        if (carbitAudio === audio) return
+        carbitAudio?.stopPlayback()
+        carbitAudio?.stopMic()
+        carbitAudio = audio
+    }
+
+    @Synchronized
+    internal fun detachCarbitAudio(audio: CarbitAudioTransport) {
+        if (carbitAudio === audio) attachCarbitAudio(null)
+    }
+
+    private fun sendRemotePcm(pcm: ByteArray): Boolean {
+        if (config.preview || !running.get() ||
+            AppSettings.aaAudioRoute(context) != AppSettings.AaAudioRoute.CARBIT_EXPERIMENTAL
+        ) return false
+        return carbitAudio?.playMusic(pcm) == true
+    }
+
     @Volatile
     private var micCapture: AaMicCapture? = null
 
@@ -359,6 +404,7 @@ class AaSessionProbe(
         }
         logger.log("=== session probe stopped")
         if (active === this) active = null
+        voiceRequested = false
         // Confirmed from mrmees/open-android-auto's own protocol docs
         // (docs/interactions/05-session-maintenance-teardown.md, GPL-3.0,
         // facts only): a session end is supposed to be announced with
@@ -666,12 +712,7 @@ class AaSessionProbe(
                             .int(2, maxUnacked)
                             .int(3, 0) // configuration_indices[0]
                             .build()
-                        val responseId = if (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SOURCE_MICROPHONE) {
-                            AaFraming.MSG_MEDIA_SETUP
-                        } else {
-                            AaFraming.MSG_MEDIA_CONFIG
-                        }
-                        channel.sendChannelSpecific(message.channelId, responseId, config)
+                        channel.sendChannelSpecific(message.channelId, AaFraming.MSG_MEDIA_CONFIG, config)
                         if (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO) {
                             // VideoFocusNotification{focus=PROJECTED(1), unsolicited=false}:
                             // openauto's VideoMediaSinkService::sendVideoFocusIndication(),
@@ -682,14 +723,34 @@ class AaSessionProbe(
                         }
                     } else if (chId == AaFraming.MSG_MEDIA_START &&
                         (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO ||
-                            message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO)
+                            message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO ||
+                            message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_SPEECH_AUDIO)
                     ) {
-                        // AVChannelStartIndication{session=1, config=2}: the
-                        // `session` value must be echoed back in every
-                        // AVMediaAckIndication on this channel (see sendAvAck).
                         val session = AaProtobuf.parse(chBody).firstOrNull { it.number == 1 }?.varint?.toInt() ?: 0
                         avAckSession[message.channelId] = session
                         logger.log("RX MEDIA_START on ${AaFraming.channelName(message.channelId)} session=$session")
+                        if (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_SPEECH_AUDIO) {
+                            val kind = speechKind()
+                            audioExecutor.execute {
+                                if (activeChannel !== channel || !running.get()) return@execute
+                                speechPlayer?.stop()
+                                carbitAudio?.stopStream(speechStream)
+                                speechStream = kind
+                                if (carbitEnabled()) carbitAudio?.startStream(kind)
+                                var remoteEligible = carbitEnabled()
+                                speechPlayer = AaPcmPlayer(context, config.preview) { pcm ->
+                                    val accepted = remoteEligible && carbitEnabled() &&
+                                        carbitAudio?.play(kind, pcm) == true
+                                    if (!accepted && remoteEligible) {
+                                        remoteEligible = false
+                                        carbitAudio?.stopStream(kind)
+                                    }
+                                    accepted
+                                }
+                            }
+                        } else if (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO && !phoneMediaAudio && carbitEnabled()) {
+                            audioExecutor.execute { if (activeChannel === channel && carbitEnabled()) carbitAudio?.startStream(CarbitAudioTransport.Stream.MUSIC) }
+                        }
                     } else if (chId == AaFraming.MSG_MEDIA_DATA && message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO) {
                         // handleMediaWithTimestampIndication(): payload is an
                         // 8-byte big-endian Timestamp (microseconds) followed
@@ -730,7 +791,12 @@ class AaSessionProbe(
                         // which is the actual reason AA audio wasn't playing, not
                         // Bluetooth routing.
                         if (phoneMediaAudio) {
-                            // Only PCM system sounds arrive here (music plays on the phone). Ack and drop.
+                            val offset = if (chId == AaFraming.MSG_MEDIA_DATA) 8 else 0
+                            if (chBody.size > offset) {
+                                val player = pcmPlayer ?: AaPcmPlayer(context, config.preview).also { pcmPlayer = it }
+                                val pcm = chBody.copyOfRange(offset, chBody.size)
+                                audioExecutor.execute { player.feed(pcm) }
+                            }
                         } else if (chId == AaFraming.MSG_MEDIA_CODEC_CONFIG) {
                             logger.log("RX MEDIA_CODEC_CONFIG on MEDIA_SINK_MEDIA_AUDIO (${chBody.size}B)")
                             if (chBody.isNotEmpty()) {
@@ -742,7 +808,8 @@ class AaSessionProbe(
                                 // whatever was already playing and never resuming it,
                                 // since music doesn't resend its own config afterward.
                                 val player = audioPlayer
-                                    ?: AaAudioPlayer(context, sampleRate = 48_000, channelCount = 2, preview = config.preview).also { audioPlayer = it }
+                                    ?: AaAudioPlayer(context, sampleRate = 48_000, channelCount = 2,
+                                        preview = config.preview, remotePcm = ::sendRemotePcm).also { audioPlayer = it }
                                 audioExecutor.execute { player.setCodecConfig(chBody) }
                             }
                         } else if (chBody.size > 8) {
@@ -755,6 +822,27 @@ class AaSessionProbe(
                         // root cause of "no music, ever" (not a routing or
                         // AudioTrack-timing bug after all).
                         sendAvAck(channel, message.channelId)
+                    } else if (message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_SPEECH_AUDIO &&
+                        (chId == AaFraming.MSG_MEDIA_DATA || chId == AaFraming.MSG_MEDIA_CODEC_CONFIG)
+                    ) {
+                        if (chId == AaFraming.MSG_MEDIA_DATA && chBody.size > 8) {
+                            val pcm = chBody.copyOfRange(8, chBody.size)
+                            audioExecutor.execute { if (activeChannel === channel && running.get()) speechPlayer?.feed(pcm) }
+                        }
+                        sendAvAck(channel, message.channelId)
+                    } else if (chId == AaFraming.MSG_MEDIA_STOP &&
+                        message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_SPEECH_AUDIO
+                    ) {
+                        audioExecutor.execute {
+                            if (activeChannel !== channel) return@execute
+                            speechPlayer?.stop()
+                            speechPlayer = null
+                            carbitAudio?.stopStream(speechStream)
+                        }
+                    } else if (chId == AaFraming.MSG_MEDIA_STOP &&
+                        message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_SINK_MEDIA_AUDIO
+                    ) {
+                        audioExecutor.execute { if (activeChannel === channel) carbitAudio?.stopStream(CarbitAudioTransport.Stream.MUSIC) }
                     } else if (chId == AaFraming.MSG_MEDIA_VIDEO_FOCUS_REQUEST) {
                         // NATIVE(2) is the driver's Exit (as openauto reads it) unless the reason is PHONE_SCREEN_OFF(1). Phones
                         // also send one at startup, so it only counts once video has arrived on this connection.
@@ -775,23 +863,33 @@ class AaSessionProbe(
                         // onMediaSourceOpenSuccess() flow.
                         val open = AaProtobuf.parse(chBody).firstOrNull { it.number == 1 }?.varint == 1L
                         logger.log("RX MICROPHONE_REQUEST open=$open")
-                        val response = AaProtobuf.Writer().int(1, 0).int(2, 0).build() // status=SUCCESS, session_id=0
-                        channel.sendChannelSpecific(message.channelId, AaFraming.MSG_MEDIA_MICROPHONE_REQUEST, response)
-                        if (open) {
-                            micCapture?.stop()
-                            micCapture = AaMicCapture(context) { pcm ->
+                        stopMicrophone()
+                        voiceRequested = open
+                        val micChannel = message.channelId
+                        val sendMic: (ByteArray) -> Unit = { pcm ->
+                            if (voiceRequested && running.get() && activeChannel === channel) {
                                 val payload = ByteArray(8 + pcm.size)
                                 var ts = System.nanoTime() / 1000
                                 for (i in 7 downTo 0) { payload[i] = (ts and 0xFF).toByte(); ts = ts shr 8 }
                                 pcm.copyInto(payload, 8)
                                 runCatching {
-                                    channel.sendChannelSpecific(message.channelId, AaFraming.MSG_MEDIA_DATA, payload)
-                                }
-                            }.also { it.start() }
-                        } else {
-                            micCapture?.stop()
-                            micCapture = null
+                                    channel.sendChannelSpecific(micChannel, AaFraming.MSG_MEDIA_DATA, payload)
+                                }.onFailure { logger.log("Microphone send failed: $it") }
+                            }
                         }
+                        val remote = if (open && carbitEnabled() && AppSettings.carbitMicEnabled(context)) {
+                            carbitAudio?.let { AaCarbitMicCapture(context, it, sendMic) }
+                        } else null
+                        if (remote?.prepare() == true) carbitMicCapture = remote
+                        val capture = if (open && carbitMicCapture == null) AaMicCapture(context, sendMic) else null
+                        micCapture = capture
+                        val success = !open || carbitMicCapture != null || capture?.prepare() == true
+                        val response = AaProtobuf.Writer().int(1, 0).int(2, if (success) 0 else 1).build()
+                        channel.sendChannelSpecific(micChannel, AaFraming.MSG_MEDIA_MICROPHONE_RESPONSE, response)
+                        if (success && running.get()) {
+                            carbitMicCapture?.startStreaming()
+                            capture?.startStreaming()
+                        } else stopMicrophone()
                     } else if (chId == AaFraming.MSG_INPUT_BINDING_REQUEST && message.channelId == AaServiceDiscovery.CHANNEL_INPUT_SOURCE) {
                         // Key binding for steering-wheel buttons; openauto answers BindingResponse{status=OK(0)}.
                         inputBound = true
@@ -833,6 +931,7 @@ class AaSessionProbe(
                         everEstablished = true
                         runCatching { onEstablished?.invoke() }
                         val discoveryConfig = AaServiceDiscovery.configFromSettings(context, preview = config.preview)
+                            .copy(carbitSpeech = carbitEnabled())
                         phoneMediaAudio = discoveryConfig.phoneMediaAudio
                         val response = AaServiceDiscovery.build(discoveryConfig)
                         logger.log("TX SERVICE_DISCOVERY_RESPONSE ${response.size}B (${AaServiceDiscovery.describe(discoveryConfig)})")
@@ -868,6 +967,7 @@ class AaSessionProbe(
                         // openauto's AndroidAutoEntity::onAudioFocusRequest(): release -> LOSS(3),
                         // anything else -> GAIN(1). AudioFocusNotification.focus_state = 1.
                         val requestType = AaProtobuf.parse(body).firstOrNull { it.number == 1 }?.varint
+                        voiceFocus = requestType == 2L
                         val focusState = if (requestType == 4L) 3 else 1
                         logger.log("RX AUDIO_FOCUS_REQUEST type=$requestType -> focus_state=$focusState")
                         val notification = AaProtobuf.Writer().int(1, focusState).build()
@@ -892,10 +992,15 @@ class AaSessionProbe(
             activeChannel = null
             cachedCodecConfig = null
             cachedKeyframe = null
-            micCapture?.stop()
-            micCapture = null
+            stopMicrophone()
+            speechPlayer?.stop()
+            speechPlayer = null
+            voiceFocus = false
             audioPlayer?.stop()
             audioPlayer = null
+            carbitAudio?.stopPlayback()
+            pcmPlayer?.stop()
+            pcmPlayer = null
             runCatching { socket?.close() }
             socket = null
         }
@@ -1043,6 +1148,7 @@ class AaSessionProbe(
         if (after == before) return
         logger.log("media playback: playing=${after?.playing} '${after?.line() ?: ""}'")
         dev.caraalink.connection.ConnectionStateHolder.update { it.copy(nowPlaying = after) }
+        if (after?.playing == true && before?.playing != true) runCatching { AaReconnectBus.onAaMediaPlaying?.invoke() }
     }
 
     private fun onNavigation(messageId: Int, body: ByteArray) {

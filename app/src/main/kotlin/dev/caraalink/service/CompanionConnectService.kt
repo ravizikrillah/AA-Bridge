@@ -28,7 +28,12 @@ class CompanionConnectService : CompanionDeviceService() {
     }
 
     override fun onDeviceDisappeared(associationInfo: AssociationInfo) {
-        // The session ends on its own when the link drops; nothing to do here.
+        if (ConnectionStateHolder.snapshot.phase.isCarConnected()) return
+        Log.i(TAG, "car disappeared (${associationInfo.displayName}); stopping search if any")
+        startService(
+            android.content.Intent(this, UsbLinkForegroundService::class.java)
+                .setAction(UsbLinkForegroundService.ACTION_STOP_WIRELESS_SEARCH),
+        )
     }
 
     private companion object {

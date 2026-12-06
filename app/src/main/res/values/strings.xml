@@ -277,4 +277,13 @@
     <string name="widget_waiting">Waiting for the car…</string>
     <string name="widget_connected">Connected over wireless / hotspot</string>
     <string name="widget_connected_usb">Connected over USB cable</string>
+
+    <!-- Shizuku Head Unit auto-start strings -->
+    <string name="settings_shizuku">Auto-start AA server (Shizuku)</string>
+    <string name="shizuku_status_off">Off — tap to enable via Shizuku</string>
+    <string name="shizuku_status_no_aa">Android Auto app not found</string>
+    <string name="shizuku_status_not_running">On — Shizuku service not running</string>
+    <string name="shizuku_status_too_old">On — Shizuku version too old</string>
+    <string name="shizuku_status_needs_permission">On — tap to grant Shizuku permission</string>
+    <string name="shizuku_status_ready">Ready — starts AA Head Unit Server automatically</string>
 </resources>

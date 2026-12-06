@@ -37,7 +37,7 @@ class CarSession(
     private var config: CaptureConfig? = null
     private var lastBitRate: Int = -1
     private var encoder: CarVideoEncoder? = null
-    private var pxc: PxcChannel? = null
+    @Volatile private var pxc: PxcChannel? = null
     private val features = CarFeatures(context)
     private val display = CarDisplay(context, onOpenAa = { openAndroidAuto() })
 
@@ -61,12 +61,55 @@ class CarSession(
     private var pendingRequests = 0
     private var waitingForKey = true
 
+    private val playbackCallback = object : android.media.AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<android.media.AudioPlaybackConfiguration>) {
+            val playing = configs.any { it.audioAttributes.usage == android.media.AudioAttributes.USAGE_MEDIA }
+            if (playing && !mediaPlaying) acquireBluetoothAudio(true)
+            mediaPlaying = playing
+        }
+    }
+    @Volatile private var mediaPlaying = false
+    @Volatile private var playbackRegistered = false
+
+    private fun acquireBluetoothAudio(playing: Boolean) {
+        val body = org.json.JSONObject().put("sendPlayEvent", playing).toString().toByteArray(Charsets.UTF_8)
+        if (pxc?.sendP2C(PxcChannel.ACQUIRE_BT_A2DP, body) != true) {
+            logger.log("ACQUIRE_BT_A2DP: P2C channel not open yet")
+        } else {
+            logger.log("TX ACQUIRE_BT_A2DP sendPlayEvent=$playing")
+        }
+    }
+
+    private fun registerBluetoothAudioHooks() {
+        if (!playbackRegistered) {
+            playbackRegistered = true
+            runCatching {
+                context.getSystemService(android.media.AudioManager::class.java)
+                    ?.registerAudioPlaybackCallback(playbackCallback, android.os.Handler(android.os.Looper.getMainLooper()))
+            }
+        }
+        dev.caraalink.aa.AaReconnectBus.onAaMediaPlaying = { acquireBluetoothAudio(true) }
+    }
+
+    private fun unregisterBluetoothAudioHooks() {
+        dev.caraalink.aa.AaReconnectBus.onAaMediaPlaying = null
+        if (playbackRegistered) {
+            playbackRegistered = false
+            runCatching {
+                context.getSystemService(android.media.AudioManager::class.java)
+                    ?.unregisterAudioPlaybackCallback(playbackCallback)
+            }
+        }
+    }
+
     fun start(): Boolean {
         val accessory = accessory ?: return false
         val conn = UsbAccessoryConnection.open(context, accessory) ?: run {
             logger.log("openAccessory() returned null")
             return false
         }
+        dev.caraalink.aa.HeadUnitAutoStart.carConnected(this)
+        registerBluetoothAudioHooks()
         logger.log("Opened accessory ${accessory.manufacturer}/${accessory.model}")
         ConnectionStateHolder.update {
             it.copy(phase = ConnectionPhase.ATTACHED, accessoryManufacturer = accessory.manufacturer,
@@ -83,6 +126,7 @@ class CarSession(
 
     /** The same channels over the car's Wi-Fi Direct TCP connections; the car shows up on its first CLIENT_INFO. */
     fun startWireless() {
+        registerBluetoothAudioHooks()
         features.start()
         transport = SocketTransport(logger, channels(), ::onTransportClosed, allowLanPeers).also { it.start() }
     }
@@ -133,11 +177,17 @@ class CarSession(
 
     private fun release() {
         released = true
+        dev.caraalink.aa.HeadUnitAutoStart.carGone(context, this, stopServer = !keepAndroidAuto)
         aaWatchdog.removeCallbacksAndMessages(null)
         pollThread?.interrupt()
         pollThread = null
         AndroidAutoServer.cancelNeedsTap(context)
         dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = null
+        unregisterBluetoothAudioHooks()
+        pxc?.carbitAudio?.let { audio ->
+            dev.caraalink.aa.AaSessionProbe.active?.detachCarbitAudio(audio)
+            audio.reset()
+        }
         // Closing an Android Auto connection mid-handshake wedges its server ("Already connected" later).
         if (!keepAndroidAuto) dev.caraalink.aa.AaSessionProbe.active?.stop()
         aaDecoder?.stop()
@@ -192,6 +242,10 @@ class CarSession(
         display.showStatus(CarScreen.STARTING)
         logger.log("openAndroidAuto: checking 127.0.0.1:5277 before starting")
         Thread({
+            if (!AndroidAutoServer.isRunning() && dev.caraalink.aa.HeadUnitAutoStart.enabled(context)) {
+                logger.log("openAndroidAuto: server not listening -- trying Shizuku auto-start")
+                dev.caraalink.aa.HeadUnitAutoStart.start(context)
+            }
             if (!AndroidAutoServer.isRunning()) {
                 logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
                 openingAa = false
@@ -212,6 +266,7 @@ class CarSession(
             }
             logger.log("openAndroidAuto: starting AA session probe")
             val probe = dev.caraalink.aa.AaSessionProbe(context)
+            probe.attachCarbitAudio(pxc?.carbitAudio)
             probe.onEstablished = { AndroidAutoServer.cancelNeedsTap(context) }
             probe.onGaveUp = { main.post { onAaNotResponding() } }
             probe.start()
@@ -385,6 +440,7 @@ class CarSession(
         // A restart dismisses the old presentation while staying in AA; only a real exit
         // (showStatus sets mode away from AA first) should stop the probe in onSurface(null).
         val myProbe = dev.caraalink.aa.AaSessionProbe.active
+        myProbe?.attachCarbitAudio(pxc?.carbitAudio)
         display.showAa(
             videoWidth = config.resolution.width,
             videoHeight = config.resolution.height,
@@ -474,13 +530,19 @@ class CarSession(
         return encoder != null
     }
 
-    override fun onTouch(action: Int, x: Int, y: Int) {
+    override fun onTouch(action: Int, x: Int, y: Int) = onTouch(action, x, y, 0)
+
+    override fun onTouch(action: Int, x: Int, y: Int, slot: Int) {
         val c = config ?: return
         val enc = encoder ?: return
         // Car coordinates are in its own screen size; the encoder may be a few pixels smaller.
         val fx = x * enc.width.toFloat() / c.width
         val fy = y * enc.height.toFloat() / c.height
-        display.touch(action, fx, fy)
+        display.touch(action, fx, fy, slot)
+    }
+
+    override fun onTouchCancel() {
+        display.cancelTouch()
     }
 
     override fun onKey(key: Int) {
@@ -501,6 +563,7 @@ class CarSession(
             pullQueue.clear()
         }
         logger.log("data stream open; encoded so far=$framesEncoded, requesting keyframe")
+        acquireBluetoothAudio(mediaPlaying)
         ConnectionStateHolder.update { it.copy(phase = ConnectionPhase.STREAMING) }
         encoder?.requestKeyFrame()
         display.redraw()
