@@ -48,6 +48,7 @@ class AaCarPresentation(
 
     private var surface: Surface? = null
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")
+    private var browserHandle: CarBrowserOverlay.Handle? = null
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,7 +76,10 @@ class AaCarPresentation(
                 return true
             }
             override fun onSurfaceTextureUpdated(st: SurfaceTexture) {
-                if (starting.visibility != View.GONE) starting.visibility = View.GONE
+                if (starting.visibility != View.GONE) {
+                    starting.visibility = View.GONE
+                    browserHandle?.onAaReady()
+                }
             }
         }
         // Multi-touch (pinch/rotate): AA's TouchEvent.touch_location is a
@@ -166,8 +170,19 @@ class AaCarPresentation(
         }
         root.addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        browserHandle = CarBrowserOverlay.attachTo(context, root, area)
         dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
         setContentView(root)
+    }
+
+    fun openBrowser(url: String = CarBrowserOverlay.YOUTUBE_URL) {
+        browserHandle?.open(url)
+    }
+
+    override fun onDetachedFromWindow() {
+        browserHandle?.destroy()
+        browserHandle = null
+        super.onDetachedFromWindow()
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(

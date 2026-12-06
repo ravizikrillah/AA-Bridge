@@ -297,8 +297,15 @@ private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpen
         }
         HomeState.SEARCHING, HomeState.CONNECTING -> DashLink(stringResource(R.string.home_use_another_car), onOpenNearby)
         HomeState.WAITING_HOTSPOT -> DashLink(stringResource(R.string.home_disconnect)) { stopLink(context) }
-        HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS || connection.link == CarLink.HOTSPOT) {
-            DashLink(stringResource(R.string.home_disconnect)) { stopLink(context) }
+        HomeState.CONNECTED -> {
+            GlowButton(
+                text = stringResource(R.string.home_open_youtube),
+                onClick = { dev.caraalink.video.CarDisplay.openBrowserOnActive() },
+            )
+            if (connection.link == CarLink.WIRELESS || connection.link == CarLink.HOTSPOT) {
+                Spacer(Modifier.height(4.dp))
+                DashLink(stringResource(R.string.home_disconnect)) { stopLink(context) }
+            }
         }
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {

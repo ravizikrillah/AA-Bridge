@@ -15,6 +15,7 @@ class AaPreviewActivity : Activity() {
 
     private var decoder: AaVideoDecoder? = null
     private var probe: AaSessionProbe? = null
+    private var browserHandle: dev.caraalink.video.CarBrowserOverlay.Handle? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -102,7 +103,14 @@ class AaPreviewActivity : Activity() {
 
                 val target = AaSessionProbe.active
                     ?: AaSessionProbe(this@AaPreviewActivity, AaSessionProbe.Config(preview = true))
-                target.attachVideoSink { ts, nal -> decoder?.feed(ts, nal) }
+                var firstFrame = true
+                target.attachVideoSink { ts, nal ->
+                    if (firstFrame) {
+                        firstFrame = false
+                        runOnUiThread { browserHandle?.onAaReady() }
+                    }
+                    decoder?.feed(ts, nal)
+                }
                 probe = target
                 if (AaSessionProbe.active == null) target.start()
             }
@@ -121,9 +129,16 @@ class AaPreviewActivity : Activity() {
             }
         })
 
+        browserHandle = dev.caraalink.video.CarBrowserOverlay.attachTo(this, root, surfaceView)
         dev.caraalink.diagnostics.PerfStats.attachHud(this, root)
 
         setContentView(root)
+    }
+
+    override fun onDestroy() {
+        browserHandle?.destroy()
+        browserHandle = null
+        super.onDestroy()
     }
 
     override fun onBackPressed() {

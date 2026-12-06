@@ -11,28 +11,6 @@
             android:name="dev.caraalink.aa.AaPreviewActivity"
             android:exported="true"
             tools:replace="android:exported" />
-
-        <activity-alias
-            android:name="dev.caraalink.CarPreviewShortcut"
-            android:targetActivity="dev.caraalink.aa.AaPreviewActivity"
-            android:label="AA Car Preview"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity
-            android:name="dev.caraalink.aa.AaSettingsShortcutActivity"
-            android:label="Android Auto"
-            android:theme="@android:style/Theme.NoDisplay"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
     </application>
 
 </manifest>

@@ -76,6 +76,7 @@ class CarDisplay(
         aaOnSurface = onSurface
         aaOnTouch = onTouch
         mode = Mode.AA
+        activeInstance = this
         showCurrent()
     }
 
@@ -125,9 +126,25 @@ class CarDisplay(
     fun redraw() = main.post { presentation?.window?.decorView?.invalidate() }
 
     fun release() = main.post {
+        if (activeInstance === this) activeInstance = null
         presentation?.dismiss()
         presentation = null
         carDisplay?.release()
         carDisplay = null
+    }
+
+    fun openBrowser(url: String = CarBrowserOverlay.YOUTUBE_URL) = main.post {
+        (presentation as? AaCarPresentation)?.openBrowser(url)
+    }
+
+    companion object {
+        @Volatile
+        private var activeInstance: CarDisplay? = null
+
+        fun openBrowserOnActive(url: String = CarBrowserOverlay.YOUTUBE_URL): Boolean {
+            val d = activeInstance ?: return false
+            d.openBrowser(url)
+            return true
+        }
     }
 }

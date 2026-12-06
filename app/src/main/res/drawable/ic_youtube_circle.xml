@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Outer gray ring matching Android Auto sidebar app icons -->
+    <path
+        android:pathData="M24,24 m-22,0 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#5F6368"
+        android:strokeWidth="2.6" />
+    <!-- Bold YouTube red rounded rectangle filling the white circle cleanly -->
+    <path
+        android:pathData="M39.2,17.2 C38.8,15.8 37.7,14.7 36.3,14.3 C33.7,13.6 24,13.6 24,13.6 C24,13.6 14.3,13.6 11.7,14.3 C10.3,14.7 9.2,15.8 8.8,17.2 C8.1,19.8 8.1,24.0 8.1,24.0 C8.1,24.0 8.1,28.2 8.8,30.8 C9.2,32.2 10.3,33.3 11.7,33.7 C14.3,34.4 24,34.4 24,34.4 C24,34.4 33.7,34.4 36.3,33.7 C37.7,33.3 38.8,32.2 39.2,30.8 C39.9,28.2 39.9,24.0 39.9,24.0 C39.9,24.0 39.9,19.8 39.2,17.2 Z"
+        android:fillColor="#FF0000" />
+    <!-- Bold white play triangle -->
+    <path
+        android:pathData="M20.8,28.5 L29.0,24.0 L20.8,19.5 Z"
+        android:fillColor="#FFFFFF" />
+</vector>
