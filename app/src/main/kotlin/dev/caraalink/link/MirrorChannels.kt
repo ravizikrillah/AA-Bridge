@@ -247,6 +247,7 @@ class MirrorControlChannel(
                     2 -> host.onTouch(MotionEvent.ACTION_DOWN, x, y)
                     3 -> host.onTouch(MotionEvent.ACTION_MOVE, x, y)
                     4 -> host.onKey(key)
+                    else -> logger.log("MIRROR screen event type=$evType x=$x y=$y key=$key")
                 }
             }
             else -> stream.write(req(RLY_UN_SUPPORT, null))

@@ -1,6 +1,7 @@
 package dev.caraalink.aa
 
 import android.content.Context
+import android.view.KeyEvent
 import dev.caraalink.settings.AppSettings
 
 /**
@@ -303,6 +304,11 @@ object AaServiceDiscovery {
             .build()
 
         val inputSource = AaProtobuf.Writer()
+            .int(1, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) // keycodes_supported (repeated)
+            .int(1, KeyEvent.KEYCODE_MEDIA_NEXT)
+            .int(1, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            .int(1, KeyEvent.KEYCODE_MEDIA_PLAY)
+            .int(1, KeyEvent.KEYCODE_MEDIA_PAUSE)
             .message(2, touchscreen)                 // touchscreen (repeated)
             .build()
 

@@ -136,7 +136,6 @@ class CarStatusPresentation(
             }
         }
         return FrameLayout(context).apply {
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
             setBackgroundColor(BACKGROUND)
             addView(row, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }

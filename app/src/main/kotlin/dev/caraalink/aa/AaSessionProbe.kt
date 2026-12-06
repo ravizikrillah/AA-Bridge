@@ -193,6 +193,9 @@ class AaSessionProbe(
     @Volatile
     private var audioPlayer: AaAudioPlayer? = null
 
+    @Volatile
+    private var inputBound = false
+
     // AVMediaAckIndication (0x8004) flow control, confirmed from
     // mrmees/open-android-auto's protocol docs (GPL-3.0, paraphrased facts
     // only -- field numbers/names, not their prose): every MEDIA_SETUP
@@ -280,6 +283,37 @@ class AaSessionProbe(
     /** Single-finger convenience overload -- same as `sendTouch(listOf(Triple(x,y,pointerId)), 0, action)`. */
     fun sendTouch(x: Int, y: Int, action: Int, pointerId: Int = 0) {
         sendTouch(listOf(Triple(x, y, pointerId)), 0, action)
+    }
+
+    /**
+     * Sends a hardware media key press (down + up) on the INPUT_SOURCE channel:
+     * `InputReport{timestamp=1, key_event=4 {keys=1 [{keycode=1, down=2, metastate=3}]}}`.
+     * Returns true if AA is active and bound to input keys; false so caller can fall back
+     * to phone-level [android.media.AudioManager.dispatchMediaKeyEvent].
+     */
+    fun sendKeyEvent(keyCode: Int): Boolean {
+        val channel = activeChannel ?: return false
+        if (!inputBound) return false
+        touchExecutor.execute {
+            for (down in booleanArrayOf(true, false)) {
+                val key = AaProtobuf.Writer()
+                    .int(1, keyCode)
+                    .bool(2, down)
+                    .int(3, 0) // metastate
+                    .build()
+                val keyEvent = AaProtobuf.Writer()
+                    .message(1, key)
+                    .build()
+                val report = AaProtobuf.Writer()
+                    .varint(1, System.nanoTime() / 1000)
+                    .message(4, keyEvent)
+                    .build()
+                runCatching {
+                    channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_INPUT_SOURCE, AaFraming.MSG_INPUT_REPORT, report)
+                }.onFailure { Log.w(TAG, "sendKeyEvent failed", it) }
+            }
+        }
+        return true
     }
 
     /** Makes a live phone send something, so the watchdog can tell a still screen from a dead session. */
@@ -760,6 +794,7 @@ class AaSessionProbe(
                         }
                     } else if (chId == AaFraming.MSG_INPUT_BINDING_REQUEST && message.channelId == AaServiceDiscovery.CHANNEL_INPUT_SOURCE) {
                         // Key binding for steering-wheel buttons; openauto answers BindingResponse{status=OK(0)}.
+                        inputBound = true
                         logger.log("RX INPUT_BINDING_REQUEST -> OK")
                         channel.sendChannelSpecific(message.channelId, AaFraming.MSG_INPUT_BINDING_RESPONSE, AaProtobuf.Writer().int(1, 0).build())
                     } else if (chId == AaFraming.MSG_SENSOR_REQUEST && message.channelId == AaServiceDiscovery.CHANNEL_SENSOR) {
