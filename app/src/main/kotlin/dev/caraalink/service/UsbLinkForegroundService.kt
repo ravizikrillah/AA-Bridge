@@ -323,8 +323,10 @@ class UsbLinkForegroundService : Service() {
     private fun startForegroundWithMic(wireless: Boolean = false) {
         val notification = buildNotification(ConnectionStateHolder.snapshot)
         val micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        // Wi-Fi Direct scans count as location access up to Android 12, so a reconnect mid-drive needs this type.
-        val location = if (wireless && needsLocationForWifiDirect() && hasFineLocation()) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        // Wi-Fi Direct scans count as location access up to Android 12; keeping location type active
+        // on real sessions also prevents Android from throttling background GPS for Waze/Maps/CarFeatures.
+        val requiredLocation = if (wireless && needsLocationForWifiDirect() && hasFineLocation()) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val location = if (hasFineLocation()) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else requiredLocation
         // The microphone type only exists from Android 11; on 10 it's an undeclared type and throws.
         if (micGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
@@ -333,11 +335,17 @@ class UsbLinkForegroundService : Service() {
                 phoneLog.log("service started with microphone")
                 return
             } catch (e: SecurityException) {
-                Log.w(TAG, "startForeground with microphone refused -- retrying connectedDevice only", e)
+                Log.w(TAG, "startForeground with microphone refused -- retrying without microphone", e)
             }
         }
         phoneLog.log("service started without microphone (permission=$micGranted)")
-        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or location)
+        try {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or location)
+        } catch (e: SecurityException) {
+            if (location == requiredLocation) throw e
+            phoneLog.log("GPS foreground access unavailable; continuing without optional location type")
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or requiredLocation)
+        }
     }
 
     private fun needsLocationForWifiDirect() = Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2

@@ -44,8 +44,8 @@ fun gitSha(): String = runCatching {
  * Version stamped into BuildConfig and into the release tag, so both come from one place.
  * `-PversionCode=…` / `-PversionName=…` let CI stamp a release without editing this file.
  */
-val appVersionCode: Int = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 16
-val appVersionName: String = providers.gradleProperty("versionName").orNull ?: "1.4.5"
+val appVersionCode: Int = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 17
+val appVersionName: String = providers.gradleProperty("versionName").orNull ?: "1.7.1"
 
 /**
  * Where the in-app update check looks for releases.
@@ -54,7 +54,7 @@ val appVersionName: String = providers.gradleProperty("versionName").orNull ?: "
  * APK: CI passes `-PupdateOwner=… -PupdateRepo=…`, or a fork's own workflow does. The default is
  * this repository, because that is where the APKs are published from.
  */
-val updateOwner: String = providers.gradleProperty("updateOwner").orNull?.takeIf { it.isNotBlank() } ?: "harimayco"
+val updateOwner: String = providers.gradleProperty("updateOwner").orNull?.takeIf { it.isNotBlank() } ?: "Ravizikrillah"
 val updateRepo: String = providers.gradleProperty("updateRepo").orNull?.takeIf { it.isNotBlank() } ?: "AA-Bridge"
 
 android {
