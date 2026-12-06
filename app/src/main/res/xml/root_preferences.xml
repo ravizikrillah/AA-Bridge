@@ -71,6 +71,11 @@
             android:title="Downscale resolution"
             android:summary="Send AA a 720p frame instead of 1080p -- fewer pixels for the same adaptive bitrate to cover, less blocky. Separate from Custom resolution below."
             android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="video_light_stream"
+            android:title="Lighter stream (slow car screens)"
+            android:summary="Cap what the car receives at 1280x720, 30 fps and 2.5 Mbps even if it asks for more. Softer picture, but it stops stuttering on head units whose decoder cannot keep up."
+            android:defaultValue="false" />
         <ListPreference
             android:key="aa_fill_mode"
             android:title="Car screen fill"
@@ -90,6 +95,16 @@
             android:title="Auto-crop to car screen shape"
             android:summary="Computes the AA video crop automatically from this car's real screen size, instead of a plain letterbox. Turn off if the picture looks worse than Fit/Fill alone."
             android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="keep_phone_music_control"
+            android:title="Keep steering-wheel media keys on phone"
+            android:summary="Omit AA media control channels so Bluetooth AVRCP Next/Prev steering-wheel buttons control your phone's music app directly"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="gps_driving_lock"
+            android:title="Lock UI while driving (GPS speed)"
+            android:summary="Report driving status from GPS speed (>10 km/h). Turn off to always report parked so Edit/Customize and typing stay unlocked."
+            android:defaultValue="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Connection">

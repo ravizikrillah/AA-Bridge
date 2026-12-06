@@ -156,6 +156,14 @@ object AppSettings {
     fun videoDownscale720p(context: Context): Boolean =
         prefs(context).getBoolean("video_downscale_720p", true)
 
+    /**
+     * Send the car a smaller, cheaper stream no matter what it asks for: at most 1280x720,
+     * 30 fps and 2.5 Mbps. For head units whose decoder cannot keep up with CarbitLink's own
+     * 1920x720 @ 4 Mbps request; the picture is softer, but it stops stuttering.
+     */
+    fun lightStream(context: Context): Boolean =
+        prefs(context).getBoolean("video_light_stream", false)
+
     /** Moves every install once onto 720p at 30 fps, which tested much faster than 1080p at 60. */
     fun applyFastVideoDefaults(context: Context) {
         val p = prefs(context)
@@ -187,4 +195,18 @@ object AppSettings {
 
     fun updateAutoCheck(context: Context): Boolean =
         prefs(context).getBoolean("update_auto_check", true)
+
+    /**
+     * When on (default), omit AA's media_playback/media_browser channels so
+     * Bluetooth AVRCP steering-wheel keys (Next/Prev) stay with the phone's music app.
+     */
+    fun keepPhoneMusicControl(context: Context): Boolean =
+        prefs(context).getBoolean("keep_phone_music_control", true)
+
+    /**
+     * When on, report moving/driving status to AA from GPS speed (>10 km/h).
+     * When off (default), always report parked/unrestricted so Edit/Customize & keyboard stay unlocked.
+     */
+    fun gpsDrivingLock(context: Context): Boolean =
+        prefs(context).getBoolean("gps_driving_lock", false)
 }

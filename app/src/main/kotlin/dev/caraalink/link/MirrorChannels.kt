@@ -47,6 +47,80 @@ data class CaptureConfig(
 }
 
 /**
+ * An upper bound on what we send, for car screens that cannot keep up.
+ *
+ * The car's own `CONFIG_CAPTURE` is a request, not a contract: a logged CarbitLink head unit asked
+ * for 1920x720 at 4.1 Mbps, which is a lot to decode on the cheap SoCs these panels ship with. The
+ * phone side is fine either way, so the lever is here -- send fewer pixels and fewer bits, and the
+ * picture stops stuttering even though it is softer.
+ */
+data class StreamLimits(
+    val maxWidth: Int = 1280,
+    val maxHeight: Int = 720,
+    val maxFps: Int = 30,
+    val maxBitRate: Int = 2_500_000,
+)
+
+/**
+ * Scales [this] request down to [limits], keeping the aspect ratio, or returns it unchanged when
+ * [limits] is null. Pure so it can be tested without a car or a device.
+ *
+ * The size comes back unaligned; [CaptureConfig.encodeWidth]/[encodeHeight] do the alignment the
+ * transport needs (16 for CarbitLink, 2 for QDLink).
+ */
+fun CaptureConfig.clampedTo(limits: StreamLimits?): CaptureConfig {
+    if (limits == null || width <= 0 || height <= 0) return this
+    val factor = minOf(1f, limits.maxWidth.toFloat() / width, limits.maxHeight.toFloat() / height)
+    val w = (width * factor).toInt().coerceAtLeast(align)
+    val h = (height * factor).toInt().coerceAtLeast(align)
+    // A car that asks for 0 wants pull mode, where 0 means "however fast the car pulls".
+    val fps = if (wantFps <= 0) wantFps else minOf(wantFps, limits.maxFps)
+    val rate = if (bitRate <= 0) bitRate else minOf(bitRate, limits.maxBitRate)
+    return if (w == width && h == height && fps == wantFps && rate == bitRate) this
+    else copy(width = w, height = h, wantFps = fps, bitRate = rate)
+}
+
+/** The stricter of two caps, field by field. Null means "no cap", so it never loosens one. */
+fun tightest(a: StreamLimits?, b: StreamLimits?): StreamLimits? = when {
+    a == null -> b
+    b == null -> a
+    else -> StreamLimits(
+        maxWidth = minOf(a.maxWidth, b.maxWidth),
+        maxHeight = minOf(a.maxHeight, b.maxHeight),
+        maxFps = minOf(a.maxFps, b.maxFps),
+        maxBitRate = minOf(a.maxBitRate, b.maxBitRate),
+    )
+}
+
+/**
+ * What to cap the stream at when the phone is getting hot.
+ *
+ * A long drive under a windscreen makes the phone throttle, and the encoder is one of the first
+ * things to lose frames -- which looks like the app getting worse over time rather than like
+ * thermal throttling. Backing the stream off before that happens keeps the picture moving.
+ *
+ * Deliberately built on plain Ints, not `PowerManager` constants: this is the part worth testing,
+ * and a unit test should not need an Android runtime to check an arithmetic decision.
+ */
+object ThermalPolicy {
+    const val NONE = 0
+    const val LIGHT = 1
+    const val MODERATE = 2
+    const val SEVERE = 3
+    const val CRITICAL = 4
+    const val EMERGENCY = 5
+    const val SHUTDOWN = 6
+
+    /** The cap this thermal status justifies, or null when the phone is cool enough for none. */
+    fun limitsFor(thermalStatus: Int): StreamLimits? = when {
+        thermalStatus >= CRITICAL -> StreamLimits(maxWidth = 960, maxHeight = 540, maxFps = 20, maxBitRate = 1_000_000)
+        thermalStatus >= SEVERE -> StreamLimits(maxWidth = 1280, maxHeight = 720, maxFps = 24, maxBitRate = 1_500_000)
+        thermalStatus >= MODERATE -> StreamLimits(maxWidth = 1280, maxHeight = 720, maxFps = 30, maxBitRate = 2_500_000)
+        else -> null
+    }
+}
+
+/**
  * What a mirror channel needs from an ADB stream -- just enough to be
  * implemented by a fake in a pure-JVM test, instead of requiring a real
  * [AdbTransport] (and the USB accessory under it). [AdbTransport.Stream] is
@@ -108,6 +182,11 @@ class MirrorControlChannel(
     private val logger: DiagnosticLogger,
     private val host: MirrorHost,
     private val context: android.content.Context? = null,
+    /**
+     * Applied to the car's `CONFIG_CAPTURE` before anything acts on it, so the reply we send and
+     * the encoder we build always agree on one size. Identity by default.
+     */
+    private val clamp: (CaptureConfig) -> CaptureConfig = { it },
 ) : AdbTransport.StreamHandler {
 
     private val framers = HashMap<Int, ReqFramer>()
@@ -139,8 +218,15 @@ class MirrorControlChannel(
             REQ_GET_VERSION -> stream.write(req(0x31, ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putInt(5002).putInt(1).array()))
             REQ_HEARTBEAT -> stream.write(req(0x41, null))
             REQ_CONFIG_CAPTURE -> {
-                val cfg = CaptureConfig.parse(body)
-                logger.log("CONFIG_CAPTURE $cfg")
+                val requested = CaptureConfig.parse(body)
+                val cfg = clamp(requested)
+                if (cfg == requested) {
+                    logger.log("CONFIG_CAPTURE $cfg")
+                } else {
+                    // Say both numbers: a softer picture is the intent, but a silently different
+                    // size is how a picture ends up cropped or squeezed.
+                    logger.log("CONFIG_CAPTURE $requested -> $cfg (lighter stream)")
+                }
                 host.onCaptureConfig(cfg)
                 val rly = ByteBuffer.allocate(if (cfg.supportExtendProtocol != 0) 9 else 8).order(ByteOrder.LITTLE_ENDIAN)
                     .putInt(H264).putShort(cfg.encodeWidth.toShort()).putShort(cfg.encodeHeight.toShort())

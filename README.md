@@ -41,6 +41,10 @@ If AA Bridge works in your car, star this repo. It helps other owners find it.
 - A car whose screen has CarbitLink, EasyConnection or QDLink
 - A USB data cable, or Wi-Fi turned on for wireless
 
+## Download
+
+Download [AA-Bridge.apk](https://github.com/ravizikrillah/AA-Bridge/releases/latest/download/AA-Bridge.apk), the latest release. Android asks once to allow installs from your browser or chat app. The app checks for updates by itself.
+
 ## Setup
 
 Video guide in Egyptian Arabic: [Facebook](https://www.facebook.com/AliM.morgaan/videos/opensource-carbitlink-androidauto/1194070902984423/) or [Instagram](https://www.instagram.com/reel/DfsoA1Px5fV/).
@@ -58,6 +62,10 @@ The app walks you through this the first time:
 
 - **Cable:** plug in. Android Auto opens on the car screen by itself.
 - **Wireless:** open AA Bridge. It finds your car and connects. You can close the app after that.
+- **Hotspot:** turn the phone's hotspot on, open the car's phone-link page, join the hotspot from the
+  car, then tap **Use this phone's hotspot** in AA Bridge. The app listens on its usual ports and the
+  car dials in; nothing is scanned and no Wi-Fi Direct group is formed. This only works when the head
+  unit itself can join a Wi-Fi network — see Known limits.
 
 Plugging in the cable while connected wirelessly switches over without restarting Android Auto. Music, navigation voice and calls play through the phone's Bluetooth to the car, so keep the phone paired with the car.
 
@@ -72,6 +80,14 @@ Plugging in the cable while connected wirelessly switches over without restartin
 
 - Android Auto's developer mode is not an official feature, so an Android Auto update can break it.
 - QDLink cars work over cable only.
+- **Hotspot mode is experimental.** AA Bridge opens the same three ports the car uses
+  (`10920`–`10922`) and accepts connections on a private (LAN) address while the session runs, so
+  the head unit has to dial the phone's own address. Whether a given CarbitLink head unit does that
+  after joining a hotspot is not confirmed for every model: two of them were only ever observed over
+  Wi-Fi Direct. If the app sits on "Waiting for your car", leave the car's phone-link page open and
+  check the log for `car connected to tcp:` versus `refused tcp:`. Wi-Fi Direct remains the default.
+- Because a hotspot is a shared network, AA Bridge only listens during a hotspot session you start
+  yourself — it never opens those ports while idle, and never auto-starts hotspot mode.
 
 ## Building
 

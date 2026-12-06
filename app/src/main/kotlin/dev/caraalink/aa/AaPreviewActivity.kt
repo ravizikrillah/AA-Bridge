@@ -48,7 +48,7 @@ class AaPreviewActivity : Activity() {
             val availW = v.width
             val availH = v.height
             if (availW <= 0 || availH <= 0) return@addOnLayoutChangeListener
-            val scale = maxOf(availW / targetW, availH / targetH)
+            val scale = minOf(availW / targetW, availH / targetH)
             val lp = surfaceView.layoutParams as FrameLayout.LayoutParams
             val newW = (targetW * scale).toInt()
             val newH = (targetH * scale).toInt()

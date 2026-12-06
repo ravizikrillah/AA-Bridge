@@ -84,7 +84,7 @@ private fun progress(context: Context, serverRunning: Boolean) = SetupProgress(
 )
 
 @Composable
-fun SetupScreen(onDone: () -> Unit, onOpenNearby: () -> Unit) {
+fun SetupScreen(onDone: () -> Unit, onCancel: () -> Unit, onOpenNearby: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(progress(context, serverRunning = false).currentStep()) }
     var requested by rememberSaveable { mutableStateOf(false) }
@@ -114,7 +114,14 @@ fun SetupScreen(onDone: () -> Unit, onOpenNearby: () -> Unit) {
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())) {
             BrandBar()
             Column(Modifier.padding(horizontal = 24.dp)) {
-                Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.setup_title),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.setup_subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(20.dp))
@@ -150,7 +157,13 @@ fun SetupScreen(onDone: () -> Unit, onOpenNearby: () -> Unit) {
                 StepCard(4, step, R.string.setup_car_title, R.string.setup_car_body) {
                     TextButton(onClick = onOpenNearby) { Text(stringResource(R.string.home_connect_wireless)) }
                 }
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SendLogsLink() }
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    TextButton(onClick = {
+                        AppSettings.setSetupComplete(context, true)
+                        onDone()
+                    }) { Text("Skip setup → Home") }
+                    SendLogsLink()
+                }
                 Spacer(Modifier.height(24.dp))
             }
         }
