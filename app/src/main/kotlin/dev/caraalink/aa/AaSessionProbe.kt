@@ -815,6 +815,10 @@ class AaSessionProbe(
                             nightSensorStarted = true
                             sendNightIfChanged()
                         }
+                    } else if (chId != null && message.channelId == AaServiceDiscovery.CHANNEL_MEDIA_PLAYBACK_STATUS) {
+                        onMediaPlayback(chId, chBody)
+                    } else if (chId != null && message.channelId == AaServiceDiscovery.CHANNEL_NAVIGATION_STATUS) {
+                        onNavigation(chId, chBody)
                     }
                     continue
                 }
@@ -1031,6 +1035,22 @@ class AaSessionProbe(
         if (!displayName.isNullOrBlank()) logger.log("  display_name=$displayName")
         logger.log("rung 3 reached -- channel list above")
         Log.i(TAG, "service discovery decoded")
+    }
+
+    private fun onMediaPlayback(messageId: Int, body: ByteArray) {
+        val before = dev.caraalink.connection.ConnectionStateHolder.snapshot.nowPlaying
+        val after = AaMediaStatus.apply(before, messageId, body)
+        if (after == before) return
+        logger.log("media playback: playing=${after?.playing} '${after?.line() ?: ""}'")
+        dev.caraalink.connection.ConnectionStateHolder.update { it.copy(nowPlaying = after) }
+    }
+
+    private fun onNavigation(messageId: Int, body: ByteArray) {
+        val before = dev.caraalink.connection.ConnectionStateHolder.snapshot.nextTurn
+        val after = AaNavStatus.apply(before, messageId, body)
+        if (after == before) return
+        logger.log("navigation: ${after?.line() ?: "ended"}")
+        dev.caraalink.connection.ConnectionStateHolder.update { it.copy(nextTurn = after) }
     }
 
     /** aap_protobuf/service/Service.proto field numbers. */

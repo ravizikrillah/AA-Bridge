@@ -50,7 +50,11 @@ data class ConnectionSnapshot(
     val hotspotPeer: String? = null,
     /** Hotspot vs shared network, so the waiting screen words its instructions correctly. */
     val waitingOn: WaitingOn = WaitingOn.NONE,
-)
+    val nowPlaying: dev.caraalink.aa.NowPlaying? = null,
+    val nextTurn: dev.caraalink.aa.NextTurn? = null,
+) {
+    fun driveLine(): String? = nextTurn?.line() ?: nowPlaying?.line()
+}
 
 /**
  * Process-wide holder for [ConnectionSnapshot]. No persistence, no

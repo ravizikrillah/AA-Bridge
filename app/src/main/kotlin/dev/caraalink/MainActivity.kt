@@ -20,8 +20,12 @@ import dev.caraalink.aa.AaVersionProbe
 import dev.caraalink.service.UsbLinkForegroundService
 import dev.caraalink.settings.AppSettings
 import dev.caraalink.ui.AboutScreen
+import dev.caraalink.ui.CustomizeScreen
+import dev.caraalink.ui.Guide
+import dev.caraalink.ui.GuideScreen
 import dev.caraalink.ui.HelpScreen
 import dev.caraalink.ui.HomeScreen
+import dev.caraalink.ui.LogScreen
 import dev.caraalink.ui.NearbyCarsScreen
 import dev.caraalink.ui.SettingsScreen
 import dev.caraalink.ui.SetupScreen
@@ -29,10 +33,16 @@ import dev.caraalink.ui.SupportDialog
 import dev.caraalink.support.SupportAsk
 import dev.caraalink.ui.theme.AaBridgeTheme
 
-enum class Screen { SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY }
+enum class Screen {
+    SETUP, HOME, SETTINGS, HELP, ABOUT, NEARBY, LOGS, CUSTOMIZE,
+    GUIDE_CONNECT, GUIDE_FERMATA, GUIDE_RADIO, GUIDE_FAQ,
+}
 
 /** The phone app: one Compose activity; also where Android sends the car's USB attach. */
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: android.content.Context) =
+        super.attachBaseContext(LocaleWrap.wrap(newBase))
 
     companion object {
         private const val TAG = "MainActivity"
@@ -67,7 +77,7 @@ class MainActivity : ComponentActivity() {
                 val back = {
                     screen = when {
                         screen == Screen.NEARBY -> nearbyFrom
-                        fromSettings && (screen == Screen.HELP || screen == Screen.ABOUT) -> Screen.SETTINGS
+                        fromSettings && screen !in setOf(Screen.HOME, Screen.SETTINGS, Screen.SETUP) -> Screen.SETTINGS
                         else -> Screen.HOME
                     }
                     if (screen == Screen.HOME) fromSettings = false
@@ -91,10 +101,28 @@ class MainActivity : ComponentActivity() {
                         onHelp = { fromSettings = true; screen = Screen.HELP },
                         onAbout = { fromSettings = true; screen = Screen.ABOUT },
                         onSupport = { supportPopup = true },
+                        onLogs = { fromSettings = true; screen = Screen.LOGS },
+                        onRunSetup = { fromSettings = false; screen = Screen.SETUP },
+                        onCustomize = { fromSettings = true; screen = Screen.CUSTOMIZE },
+                        onGuide = { guide ->
+                            fromSettings = true
+                            screen = when (guide) {
+                                Guide.CONNECT -> Screen.GUIDE_CONNECT
+                                Guide.FERMATA -> Screen.GUIDE_FERMATA
+                                Guide.RADIO -> Screen.GUIDE_RADIO
+                                Guide.FAQ -> Screen.GUIDE_FAQ
+                            }
+                        },
                     )
                     Screen.HELP -> HelpScreen(onBack = back, onRunSetup = { fromSettings = false; screen = Screen.SETUP })
                     Screen.ABOUT -> AboutScreen(onBack = back)
                     Screen.NEARBY -> NearbyCarsScreen(onBack = back, onConnecting = { screen = Screen.HOME })
+                    Screen.LOGS -> LogScreen(onBack = back)
+                    Screen.CUSTOMIZE -> CustomizeScreen(onBack = back)
+                    Screen.GUIDE_CONNECT -> GuideScreen(Guide.CONNECT, onBack = back)
+                    Screen.GUIDE_FERMATA -> GuideScreen(Guide.FERMATA, onBack = back)
+                    Screen.GUIDE_RADIO -> GuideScreen(Guide.RADIO, onBack = back)
+                    Screen.GUIDE_FAQ -> GuideScreen(Guide.FAQ, onBack = back)
                 }
                 if (supportPopup) SupportDialog(
                     onDismiss = { supportPopup = false },

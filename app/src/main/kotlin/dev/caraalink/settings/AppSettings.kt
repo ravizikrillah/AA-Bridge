@@ -209,4 +209,89 @@ object AppSettings {
      */
     fun gpsDrivingLock(context: Context): Boolean =
         prefs(context).getBoolean("gps_driving_lock", false)
+
+    fun appLang(context: Context): String =
+        prefs(context).getString("app_lang", "system") ?: "system"
+
+    fun setAppLang(context: Context, lang: String) =
+        prefs(context).edit().putString("app_lang", lang).apply()
+
+    fun carName(context: Context): String =
+        prefs(context).getString("car_name", "Suzuki XL7")?.takeIf { it.isNotBlank() } ?: "Suzuki XL7"
+
+    fun setCarName(context: Context, name: String) =
+        prefs(context).edit().putString("car_name", name.trim()).apply()
+
+    enum class Quality { SMOOTH, CLEAR }
+
+    fun quality(context: Context): Quality =
+        if (lightStream(context) || (videoDownscale720p(context) && frameRate(context) <= 30)) Quality.SMOOTH else Quality.CLEAR
+
+    fun setQuality(context: Context, q: Quality) {
+        val e = prefs(context).edit()
+        when (q) {
+            Quality.SMOOTH -> e.putBoolean("video_downscale_720p", true).putBoolean("video_light_stream", true).putString("video_frame_rate", "30")
+            Quality.CLEAR -> e.putBoolean("video_downscale_720p", false).putBoolean("video_light_stream", false).putString("video_frame_rate", "60")
+        }
+        e.apply()
+    }
+
+    fun setAaFillMode(context: Context, mode: AaFillMode) =
+        prefs(context).edit().putString("aa_fill_mode", if (mode == AaFillMode.FILL) "fill" else "fit").apply()
+
+    fun setAaAutoCrop(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean("aa_auto_crop", enabled).apply()
+
+    fun setVideoDownscale720p(context: Context, enabled: Boolean) =
+        prefs(context).edit().putBoolean("video_downscale_720p", enabled).apply()
+
+    fun setAaAudioRoute(context: Context, route: AaAudioRoute) {
+        val v = when (route) {
+            AaAudioRoute.DEVICE_ONLY -> "device_only"
+            AaAudioRoute.BT_PREFERRED -> "bt_preferred"
+            AaAudioRoute.PHONE_DIRECT -> "phone_direct"
+        }
+        prefs(context).edit().putString("aa_audio_route", v).apply()
+    }
+
+    enum class CarMode { AA, PHONE }
+
+    fun carMode(context: Context): CarMode =
+        if (prefs(context).getString("car_mode", "aa") == "phone") CarMode.PHONE else CarMode.AA
+
+    fun setCarMode(context: Context, mode: CarMode) =
+        prefs(context).edit().putString("car_mode", if (mode == CarMode.PHONE) "phone" else "aa").apply()
+
+    fun devHeadUnitIdentity(context: Context): Boolean =
+        prefs(context).getBoolean("aa_dev_head_unit", false)
+
+    fun parkingSpotEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("parking_spot_enabled", true)
+
+    fun hotspotReminderEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("hotspot_reminder_enabled", true)
+
+    fun setLastParking(context: Context, lat: Double, lng: Double, atMs: Long) =
+        prefs(context).edit()
+            .putString("last_parking_lat", lat.toString())
+            .putString("last_parking_lng", lng.toString())
+            .putLong("last_parking_at", atMs)
+            .apply()
+
+    fun autoConnect(context: Context): Boolean =
+        prefs(context).getBoolean("auto_connect_bt", false)
+
+    fun autoConnectName(context: Context): String? =
+        prefs(context).getString("auto_connect_bt_name", null)
+
+    fun setAutoConnect(context: Context, enabled: Boolean, name: String? = null) =
+        prefs(context).edit()
+            .putBoolean("auto_connect_bt", enabled)
+            .apply { if (name != null) putString("auto_connect_bt_name", name) else if (!enabled) remove("auto_connect_bt_name") }
+            .apply()
+
+    fun setAutoConnectName(context: Context, name: String?) =
+        prefs(context).edit().apply {
+            if (name != null) putString("auto_connect_bt_name", name) else remove("auto_connect_bt_name")
+        }.apply()
 }

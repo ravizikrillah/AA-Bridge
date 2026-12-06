@@ -1,85 +1,124 @@
 package dev.caraalink.diagnostics
 
-import android.app.Activity
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
-import android.util.TypedValue
-import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
-import com.google.android.material.button.MaterialButton
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import dev.caraalink.LocaleWrap
+import dev.caraalink.ui.GlassButton
+import dev.caraalink.ui.GradientButton
+import dev.caraalink.ui.SubScreen
+import dev.caraalink.ui.Tone
+import dev.caraalink.ui.theme.AaBridgeTheme
+import dev.caraalink.ui.theme.Dash
 
 /**
  * What's actually still useful day to day: export logs, and the interactive
- * on-phone AA preview. The early RE-phase probes (USB sniffer, ADB
- * handshake probe, raw AA TLS receiver, AA version-only probe) are
- * superseded by the real session path (AaSessionProbe) and were removed
- * from here -- their code is untouched (AaTlsReceiver.kt, AaVersionProbe.kt,
- * UsbLinkForegroundService's sniffer/ADB-probe actions) in case protocol
- * work ever needs to isolate a single rung again.
+ * on-phone AA preview.
  */
-class DeveloperToolsActivity : Activity() {
+class DeveloperToolsActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "DeveloperToolsActivity"
     }
 
+    override fun attachBaseContext(newBase: android.content.Context) =
+        super.attachBaseContext(LocaleWrap.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            AaBridgeTheme {
+                SubScreen("Developer tools", onBack = { finish() }) {
+                    DevSection(
+                        title = "Car Preview",
+                        subtitle = "Starts (or attaches to) a real Android Auto session on this phone, with decoded video and touch, for testing without the car.",
+                    ) {
+                        GradientButton("Car Preview", Tone.Live, Dash.OnAccent) {
+                            startActivity(Intent(this@DeveloperToolsActivity, dev.caraalink.aa.AaPreviewActivity::class.java))
+                        }
+                        Spacer(Modifier.height(Dash.Space.sm))
+                        GlassButton("Connection diagnostics", Dash.Teal) {
+                            startActivity(Intent(this@DeveloperToolsActivity, ConnectionDiagnosticsActivity::class.java))
+                        }
+                    }
 
-        val pad = dp(24)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
-            setBackgroundColor(Color.parseColor("#0E1116"))
+                    DevSection(
+                        title = "Logs",
+                        subtitle = "Export, save to Downloads, or clear diagnostic logs.",
+                    ) {
+                        GlassButton("Export latest log", Dash.AccentAlt) { exportLatestLog() }
+                        Spacer(Modifier.height(Dash.Space.sm))
+                        GlassButton("Save log to Downloads", Dash.AccentAlt) { saveLogToDownloads() }
+                        Spacer(Modifier.height(Dash.Space.sm))
+                        GlassButton("Clear logs", Dash.Orange) { clearLogs() }
+                    }
+
+                    DevSection(
+                        title = "Support & Capture",
+                        subtitle = "Reset support prompts or capture car support pages as PNG.",
+                    ) {
+                        GlassButton("Reset support asks", Dash.Muted) {
+                            dev.caraalink.settings.AppSettings.resetSupportAsks(this@DeveloperToolsActivity)
+                            Toast.makeText(this@DeveloperToolsActivity, "Support asks reset", Toast.LENGTH_SHORT).show()
+                        }
+                        Spacer(Modifier.height(Dash.Space.sm))
+                        GlassButton("Save car support pages", Dash.Muted) {
+                            saveCarSupportPage(1024, 536, egypt = true) {
+                                saveCarSupportPage(768, 1024, egypt = true) {
+                                    saveCarSupportPage(1024, 536, egypt = false) {
+                                        saveCarSupportPage(768, 1024, egypt = false)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(Dash.Space.lg))
+                }
+            }
         }
-
-        root.addView(TextView(this).apply {
-            text = "Developer tools"
-            setTextColor(Color.parseColor("#F2F5F7"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
-            setPadding(0, 0, 0, dp(20))
-        })
-
-        root.addView(button("Export latest log") { exportLatestLog() })
-        root.addView(button("Save log to Downloads") { saveLogToDownloads() })
-        root.addView(button("Clear logs") { clearLogs() })
-
-        root.addView(section("Car Preview: starts (or attaches to) a real Android Auto session on this " +
-            "phone, with decoded video and touch, for testing without the car."))
-
-        root.addView(button("Car Preview") {
-            startActivity(Intent(this@DeveloperToolsActivity, dev.caraalink.aa.AaPreviewActivity::class.java))
-        })
-        root.addView(button("Connection diagnostics") {
-            startActivity(Intent(this@DeveloperToolsActivity, ConnectionDiagnosticsActivity::class.java))
-        })
-        root.addView(button("Reset support asks") {
-            dev.caraalink.settings.AppSettings.resetSupportAsks(this)
-            Toast.makeText(this, "Support asks reset", Toast.LENGTH_SHORT).show()
-        })
-        root.addView(button("Save car support pages") {
-            saveCarSupportPage(1024, 536, egypt = true) { saveCarSupportPage(768, 1024, egypt = true) {
-                saveCarSupportPage(1024, 536, egypt = false) { saveCarSupportPage(768, 1024, egypt = false) } } }
-        })
-
-        setContentView(
-            ScrollView(this).apply {
-                addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            },
-        )
     }
 
-    private fun section(text: String) = TextView(this).apply {
-        this.text = text
-        setTextColor(Color.parseColor("#9AA7B2"))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        setPadding(0, dp(16), 0, dp(8))
+    @Composable
+    private fun DevSection(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
+        val shape = RoundedCornerShape(18.dp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dash.Space.md, vertical = Dash.Space.xs)
+                .clip(shape)
+                .background(Dash.Tile)
+                .border(1.dp, Dash.TileBorder, shape)
+                .padding(Dash.Space.md),
+            verticalArrangement = Arrangement.Top,
+        ) {
+            Text(title, color = Dash.Text, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, color = Dash.Muted, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(Dash.Space.md))
+            content()
+        }
     }
 
     /** Renders the car page the way the car gets it (a private virtual display) and saves it to Downloads as a PNG. */
@@ -117,31 +156,7 @@ class DeveloperToolsActivity : Activity() {
         }.getOrNull()
     }
 
-    private fun button(label: String, onClick: () -> Unit) = MaterialButton(
-        this,
-        null,
-        com.google.android.material.R.attr.materialButtonOutlinedStyle,
-    ).apply {
-        text = label
-        isAllCaps = false
-        textSize = 15f
-        setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply {
-            topMargin = dp(6)
-        }
-        cornerRadius = dp(16)
-        setTextColor(Color.parseColor("#F2F5F7"))
-        strokeColor = ColorStateList.valueOf(Color.parseColor("#2C3640"))
-        strokeWidth = dp(1)
-        rippleColor = ColorStateList.valueOf(Color.parseColor("#4036C9C6"))
-    }
-
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
-
     private fun exportLatestLog() {
-        // Every subsystem's DiagnosticLogger now writes into the one shared,
-        // already-interleaved current log file -- nothing to merge anymore.
         val logger = DiagnosticLogger(this, "app")
         val file = logger.latestLogFile()
         if (!file.exists() || file.length() == 0L) {
@@ -154,7 +169,7 @@ class DeveloperToolsActivity : Activity() {
             Intent.createChooser(
                 logger.shareFileIntent(file),
                 "Share AA Bridge logs",
-            )
+            ),
         )
     }
 

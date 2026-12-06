@@ -91,15 +91,67 @@ class UsbLinkForegroundService : Service() {
     /** Bumped on every hotspot start so a discovery run from the previous attempt stops working. */
     private var discoveryAttempt = 0
 
+    private val parkingLocator by lazy { dev.caraalink.car.ParkingLocator(this) }
+    private var everStreamed = false
+    private var carLeft = false
+    private var parkingFix: dev.caraalink.car.Fix? = null
+    private var parkingCapture = 0
+    private var capturing = false
+    private var reportOnFix: CarLink? = null
+
+    private fun onCarStreaming() {
+        everStreamed = true
+        carLeft = false
+        parkingCapture++
+        capturing = false
+        parkingFix = null
+        reportOnFix = null
+        dev.caraalink.car.CarLeft.clear(this)
+    }
+
+    private fun onCarGone(forGood: Boolean) {
+        if (!everStreamed) return
+        if (forGood) carLeft = true
+        val gen = ++parkingCapture
+        capturing = true
+        parkingFix = null
+        parkingLocator.capture { fix ->
+            if (gen != parkingCapture) return@capture
+            capturing = false
+            parkingFix = fix
+            reportOnFix?.let { link ->
+                reportOnFix = null
+                dev.caraalink.car.CarLeft.onCarLeft(applicationContext, streamed = true, carLeft = true, link = link, spot = fix)
+            }
+        }
+    }
+
+    private fun reportCarLeft(link: CarLink) {
+        if (everStreamed && carLeft && capturing) {
+            reportOnFix = link
+        } else {
+            dev.caraalink.car.CarLeft.onCarLeft(applicationContext, everStreamed, carLeft, link, parkingFix)
+        }
+        everStreamed = false
+        carLeft = false
+    }
+
     private val stateListener: (ConnectionSnapshot) -> Unit = {
         updateNotification(it)
+        ConnectWidget.refresh(this)
         // A reconnect that streams again refills the budget; a dead link never streams, so it still gives up.
         if (it.phase == ConnectionPhase.STREAMING && it.link != CarLink.CABLE && it.wireless != WirelessPhase.IDLE) {
             handler.post { onWirelessStreaming() }
         }
         if (it.phase == ConnectionPhase.STREAMING) {
-            handler.post { transportReconnectAttempts = 0 }
+            handler.post {
+                transportReconnectAttempts = 0
+                onCarStreaming()
+            }
             AppSettings.setCarConnectedOnce(this)
+        } else if (everStreamed && it.phase == ConnectionPhase.DISCONNECTED) {
+            val link = it.link
+            handler.post { onCarGone(forGood = link == CarLink.CABLE) }
         }
     }
 
@@ -280,10 +332,12 @@ class UsbLinkForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        reportCarLeft(ConnectionStateHolder.snapshot.link)
         closeWireless(disconnect = true)
         session?.stop()
         session = null
         ConnectionStateHolder.removeListener(stateListener)
+        ConnectWidget.refresh(this)
         detachStopRunnable?.let { handler.removeCallbacks(it) }
         detachStopRunnable = null
         runCatching { unregisterReceiver(detachReceiver) }

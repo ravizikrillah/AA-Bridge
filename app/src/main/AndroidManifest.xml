@@ -24,6 +24,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND" />
+    <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
+    <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
     <!-- Installing the downloaded update APK ourselves (instead of just
          opening the release page and making the user do it) needs this on
          API 26+, same as any app distributed outside the Play Store. -->
@@ -67,6 +70,11 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
+        <activity
+            android:name=".settings.SteeringTestActivity"
+            android:label="@string/steering_test_title"
+            android:exported="false" />
+
 
         <activity
             android:name=".diagnostics.ConnectionDiagnosticsActivity"
@@ -93,6 +101,31 @@
             android:name=".service.UsbLinkForegroundService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone|location" />
+
+        <receiver
+            android:name=".service.ConnectWidget"
+            android:exported="true"
+            android:label="@string/tile_connect_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/connect_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".service.CompanionConnectService"
+            android:exported="true"
+            android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.companion.CompanionDeviceService" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".settings.CompanionSetupActivity"
+            android:exported="false" />
 
 
         <provider

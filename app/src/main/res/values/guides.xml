@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Isi panduan dan FAQ di Pengaturan. Satu item = satu langkah atau satu pertanyaan. -->
+<resources>
+    <string-array name="guide_once_steps">
+        <item>Pasang Android Auto dari Play Store dan login akun Google.</item>
+        <item>Aktifkan mode developer Android Auto: buka pengaturan Android Auto, gulir ke paling bawah, ketuk Version 10 kali. Di Xiaomi, miringkan HP kalau Version tertutup tombol navigasi.</item>
+        <item>Nyalakan server Android Auto: ketuk ⋮ di pojok kanan atas, lalu Start head unit server. Ulangi setiap HP di-restart.</item>
+        <item>Di AA Bridge, izinkan notifikasi, lokasi dan mikrofon.</item>
+        <item>Pasangkan Bluetooth HP dengan mobil seperti biasa. Suara musik, navigasi dan telepon lewat Bluetooth ini.</item>
+    </string-array>
+    <string-array name="guide_drive_steps">
+        <item>Nyalakan hotspot HP.</item>
+        <item>Di layar mobil: Pengaturan → Jaringan / Wi-Fi, lalu pilih hotspot HP.</item>
+        <item>Buka halaman sambungan ponsel (phone-link) di mobil dan biarkan terbuka.</item>
+        <item>Di Beranda AA Bridge, pilih mode Android Auto atau Layar HP, lalu ketuk Sambungkan ke mobil.</item>
+        <item>Pertama kali tersambung: buka kunci HP, ketuk Continue di Android Auto, dan izinkan semuanya termasuk akses notifikasi.</item>
+        <item>Selesai. AA Bridge boleh ditutup; koneksi tetap berjalan di notifikasi.</item>
+    </string-array>
+    <string-array name="guide_usb_steps">
+        <item>Pakai kabel data USB, bukan kabel yang hanya untuk mengisi daya.</item>
+        <item>Nyalakan mobil, lalu colok kabel dari HP ke port USB head unit.</item>
+        <item>Android bertanya aplikasi mana yang dibuka: pilih AA Bridge CarbitLink, lalu Selalu. Berikutnya tidak ditanya lagi.</item>
+        <item>AA Bridge tersambung sendiri dan Android Auto (atau Layar HP) tampil di mobil. Hotspot tidak perlu dinyalakan.</item>
+        <item>Selesai berkendara, cabut kabelnya. Sambungan berhenti sendiri.</item>
+        <item>Tidak ada pertanyaan saat dicolok? Cabut-colok kabel, coba port USB lain, atau pakai hotspot.</item>
+    </string-array>
+    <string-array name="guide_phone_steps">
+        <item>Pilih Layar HP di Beranda, sebelum atau sesudah tersambung.</item>
+        <item>Saat muncul pertanyaan berbagi layar, pilih seluruh layar atau satu aplikasi, lalu ketuk Mulai.</item>
+        <item>Buka YouTube atau aplikasi apa pun di HP. Miringkan HP untuk video layar penuh.</item>
+        <item>Kendalikan dari HP; sentuhan di layar mobil tidak diteruskan di mode ini.</item>
+        <item>Pengaman saat berjalan bisa diatur di Pengaturan → Lanjutan → Layar HP.</item>
+    </string-array>
+
+    <string-array name="guide_youtube_panel_steps">
+        <item>AA Bridge → Pengaturan → Tampilan Android Auto → Layar terbagi: pilih AA di kiri atau AA di kanan.</item>
+        <item>Di halaman yang sama, pastikan Shortcut di panel: Tampilkan.</item>
+        <item>Sambungkan ke mobil. Di panel samping, ketuk YouTube (atau YouTube Music, Spotify, Google).</item>
+        <item>Sentuh kolom pencarian, keyboard muncul di panel. Ketuk video untuk memutar; video bisa dibuat layar penuh.</item>
+        <item>Dipakai tanpa login akun Google. Kalau gambar di mobil jadi patah-patah (HP lama), tutup halamannya atau sembunyikan shortcut-nya.</item>
+    </string-array>
+
+    <string-array name="guide_fermata_install_steps">
+        <item>Unduh Fermata Auto (fermata-auto-…-arm64.apk) dari halaman rilis resmi di GitHub, lalu pasang.</item>
+        <item>Buka Fermata di HP dan izinkan semua permintaannya.</item>
+        <item>Di Fermata: menu ☰ → Settings → Addons, aktifkan YouTube dan Web browser.</item>
+        <item>Coba putar satu video di HP untuk memastikan Fermata berjalan.</item>
+    </string-array>
+    <string-array name="guide_fermata_allow_steps">
+        <item>Di Android Auto: ⋮ → Developer settings → centang Unknown sources.</item>
+        <item>Android Auto hanya menjalankan aplikasi layar penuh (Fermata Auto) dari head unit yang dipercaya. Cara tanpa root: AA Bridge → Pengaturan → Lanjutan → nyalakan Identitas head unit developer. Android Auto akan tersambung ulang.</item>
+        <item>Kalau Fermata Auto tetap tidak muncul, cara yang terbukti di mobil adalah dengan root (Magisk) dan flag Android Auto untuk aplikasi luar. Langkahnya ada di README proyek; minta bantuan lewat Kirim log kalau perlu.</item>
+    </string-array>
+    <string-array name="guide_fermata_play_steps">
+        <item>Sambungkan ke mobil dalam mode Android Auto.</item>
+        <item>Di layar mobil, buka peluncur aplikasi Android Auto (ikon kotak-kotak).</item>
+        <item>Pilih Fermata Auto, bukan Fermata biasa (yang hanya audio).</item>
+        <item>Pilih YouTube, cari video, lalu putar.</item>
+        <item>Hanya ada suara tanpa gambar? Berarti yang terbuka Fermata audio, atau Fermata Auto belum diizinkan. Ulangi bagian sebelumnya, atau pakai mode Layar HP.</item>
+    </string-array>
+
+    <string-array name="faq_questions">
+        <item>Layar mobil hitam atau Mobil tidak ditemukan</item>
+        <item>Muncul \"Android Auto perlu diketuk\"</item>
+        <item>Macet di \"Memulai Android Auto…\" atau \"Android Auto tidak merespons\"</item>
+        <item>Mobil menulis \"tidak bisa saat mengemudi\"</item>
+        <item>Tidak ada suara di mobil</item>
+        <item>Tombol next/prev di setir tidak ganti lagu</item>
+        <item>Dock Android Auto di sisi kiri, atau ikon terlalu kecil/besar</item>
+        <item>Warna layar pucat atau kebiruan</item>
+        <item>YouTube di Fermata hanya ada suara</item>
+        <item>Kenapa diminta donasi, dan bagaimana membukanya?</item>
+        <item>Sudah donasi tapi aplikasi belum terbuka</item>
+        <item>Update gagal dengan \"App not installed\"</item>
+        <item>Apakah aplikasi ini menghabiskan kuota?</item>
+        <item>Bisa pakai kabel USB?</item>
+        <item>HP panas saat pakai hotspot</item>
+        <item>Tidak bisa login YouTube di panel layar terbagi</item>
+        <item>@string/faq_calls_question</item>
+    </string-array>
+    <string-array name="faq_answers">
+        <item>Pastikan hotspot HP menyala, head unit mobil tersambung ke hotspot itu, dan halaman phone-link terbuka di layar mobil. Lalu ketuk Sambungkan lagi. Kalau masih gagal, matikan dan nyalakan hotspot, atau restart head unit dengan mematikan mesin sebentar.</item>
+        <item>Server Android Auto mati, biasanya setelah HP di-restart. Ketuk notifikasinya, lalu ⋮ → Start head unit server.</item>
+        <item>Di Android Auto: ⋮ → Stop head unit server, lalu Start head unit server. Kalau tetap macet: Pengaturan HP → Aplikasi → Android Auto → Paksa berhenti, lalu nyalakan servernya lagi. Kalau Android Auto menolak mobil, buka pengaturan Android Auto → Forget all cars, lalu sambungkan ulang.</item>
+        <item>Android Auto meminta persetujuan di HP saat pertama kali. Buka kunci HP, ketuk Continue, dan izinkan semuanya termasuk akses notifikasi.</item>
+        <item>Suara Android Auto keluar lewat Bluetooth HP. Pastikan HP tersambung Bluetooth ke mobil dan sumber audio head unit diatur ke Bluetooth. Atur di Pengaturan → Lanjutan → Mikrofon / speaker Android Auto.</item>
+        <item>Selama layar head unit menampilkan AA Bridge, tombol next/prev di setir ditahan oleh head unit dan tidak diteruskan ke HP — ini berlaku untuk semua aplikasi mirroring, termasuk aplikasi bawaan CarbitLink. Supaya tombol setir bisa ganti lagu, pindahkan layar head unit ke aplikasi BT Music bawaan head unit. Musik tetap jalan dan AA Bridge tetap tersambung di latar belakang; kembali ke layar AA Bridge saat butuh navigasi.</item>
+        <item>Buka Pengaturan → Tampilan Android Auto. Posisi setir Kanan memindahkan dock ke sisi pengemudi; Ukuran tampilan mengatur besar ikon dan teks.</item>
+        <item>Pengaturan → Tampilan Android Auto → Warna layar. Naikkan Kontras ke sekitar 110–120, atau turunkan Biru ke sekitar 90. Perubahan langsung terlihat di mobil.</item>
+        <item>Yang terbuka adalah Fermata biasa (audio), bukan Fermata Auto. Lihat panduan YouTube dengan Fermata. Mode Layar HP selalu bisa dipakai sebagai alternatif.</item>
+        <item>AA Bridge CarbitLink dibuat dan dirawat sendiri. Masa coba gratis 15 hari dimulai saat HP pertama kali tersambung ke mobil. Setelah itu, buka aplikasi dan ketuk Donasi di Saweria. Tulis kode HP di pesan donasi (minimal Rp 5.000). Aplikasi terbuka sendiri dalam beberapa detik dan berlaku selamanya di HP itu. Sesi di mobil tidak pernah diputus.</item>
+        <item>Pastikan kode HP tertulis di pesan donasi dan HP terhubung internet, lalu ketuk Cek donasi saya. Lupa menulis kode? Hubungi support lewat email umar.namaku@gmail.com atau Discord umarasik, sertakan kode HP dari Pengaturan → Tentang dan nama donatur di Saweria.</item>
+        <item>Aplikasi yang terpasang dibuat dengan kunci lain, misalnya build dari komputer. Hapus AA Bridge CarbitLink, lalu pasang APK dari link unduhan resmi (s.id/bridge-xl7). Setelah itu update berikutnya bisa langsung dari aplikasi.</item>
+        <item>Tidak untuk koneksi ke mobil: head unit tersambung lewat hotspot HP di jaringan lokal. Kuota hanya terpakai oleh aplikasi yang memang memakai internet, seperti Maps, Spotify atau YouTube.</item>
+        <item>Bisa. Colok kabel data USB (bukan kabel charge saja) dari HP ke port USB head unit, lalu pilih AA Bridge CarbitLink saat Android bertanya. AA Bridge tersambung sendiri tanpa hotspot. Kalau tidak muncul pertanyaan, cabut-colok kabel atau coba port USB lain.</item>
+        <item>Lewat hotspot, Wi-Fi HP terus mengirim video ke mobil, sementara HP juga mengolah video Android Auto, memakai data seluler, dan sering sambil di-charge. AA Bridge menurunkan kualitas video sendiri saat HP mulai panas. Supaya lebih dingin: pilih kualitas Lancar di Beranda, pakai hotspot 5 GHz kalau head unit mendukung, hindari charger wireless dan sinar matahari langsung, atau pakai kabel USB.</item>
+        <item>Google tidak mengizinkan login di dalam browser aplikasi, jadi YouTube, YT Music dan Google di panel dipakai tanpa akun (ada iklan, tanpa langganan). Spotify web bisa login dengan email dan kata sandi Spotify. Keyboard muncul di panel saat kolom pencarian disentuh. Video hanya untuk penumpang atau saat parkir.</item>
+        <item>Panggilan masuk ke head unit lewat Bluetooth, bukan lewat AA Bridge. Buka pengaturan Bluetooth, ketuk ⚙ di sebelah nama head unit, matikan Panggilan telepon dan biarkan Audio media menyala. Panggilan lalu berdering dan dijawab di HP, musik tetap keluar dari mobil. Mikrofon dan speaker mobil tidak dipakai lagi untuk telepon. Pengaturan ini tersimpan, jadi cukup sekali.</item>
+    </string-array>
+
+    <string-array name="guide_radio_allow_steps">
+        <item>Di Android Auto: ⋮ → Developer settings → centang Unknown sources. Tanpa ini Android Auto menyembunyikan Radio, karena AA Bridge tidak dipasang dari Play Store.</item>
+        <item>Masih di pengaturan Android Auto: Display → Customise launcher, lalu pastikan AA Bridge CarbitLink (Radio) dicentang.</item>
+        <item>Sambungkan ulang ke mobil supaya Android Auto membaca daftar aplikasinya lagi.</item>
+    </string-array>
+    <string-array name="guide_radio_play_steps">
+        <item>Di layar mobil, buka peluncur aplikasi Android Auto (ikon kotak-kotak) dan pilih AA Bridge CarbitLink.</item>
+        <item>Pilih Populer, Kategori, atau cari nama stasiun (ikon kaca pembesar).</item>
+        <item>Ketuk ☆ saat stasiun diputar untuk menyimpannya di Favorit.</item>
+        <item>Suara lewat Bluetooth mobil seperti musik lain, dan memakai kuota data HP (sekitar 30–60 MB per jam, tergantung stasiun).</item>
+    </string-array>
+</resources>

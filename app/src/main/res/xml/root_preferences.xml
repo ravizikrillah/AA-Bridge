@@ -3,156 +3,146 @@
 
     <PreferenceCategory android:title="Video">
         <ListPreference
-            android:key="car_orientation"
-            android:title="Car screen shape"
-            android:summary="Detected from your head unit automatically; override only if it's wrong"
-            android:entries="@array/car_orientation_entries"
-            android:entryValues="@array/car_orientation_values"
-            android:defaultValue="auto" />
-        <ListPreference
-            android:key="video_resolution_mode"
-            android:title="Resolution"
-            android:summary="Match the head unit's reported display, or force a size"
-            android:entries="@array/resolution_mode_entries"
-            android:entryValues="@array/resolution_mode_values"
-            android:defaultValue="auto" />
-        <EditTextPreference
-            android:key="video_resolution_custom_width"
-            android:title="Custom width (px)"
-            android:inputType="number" />
-        <EditTextPreference
-            android:key="video_resolution_custom_height"
-            android:title="Custom height (px)"
-            android:inputType="number" />
-        <ListPreference
             android:key="video_frame_rate"
-            android:title="Target frame rate"
+            android:title="Frame rate"
             android:entries="@array/frame_rate_entries"
             android:entryValues="@array/frame_rate_values"
             android:defaultValue="30" />
         <EditTextPreference
             android:key="video_bitrate_kbps"
-            android:title="Video bitrate (kbps)"
+            android:title="Bitrate video (kbps)"
             android:inputType="number"
             android:defaultValue="6000" />
+        <ListPreference
+            android:key="car_orientation"
+            android:title="Orientasi layar mobil"
+            android:entries="@array/car_orientation_entries"
+            android:entryValues="@array/car_orientation_values"
+            android:defaultValue="auto" />
+        <ListPreference
+            android:key="video_resolution_mode"
+            android:title="Mode resolusi"
+            android:entries="@array/resolution_mode_entries"
+            android:entryValues="@array/resolution_mode_values"
+            android:defaultValue="auto" />
+        <EditTextPreference
+            android:key="video_resolution_custom_width"
+            android:title="Lebar resolusi kustom"
+            android:inputType="number"
+            android:defaultValue="1280" />
+        <EditTextPreference
+            android:key="video_resolution_custom_height"
+            android:title="Tinggi resolusi kustom"
+            android:inputType="number"
+            android:defaultValue="720" />
         <SwitchPreferenceCompat
             android:key="video_dpi_auto"
-            android:title="Auto-detect DPI"
-            android:summary="Use this phone's own screen density for the AA session"
+            android:title="DPI otomatis"
             android:defaultValue="true" />
         <EditTextPreference
             android:key="video_dpi_manual"
-            android:title="Manual DPI"
-            android:summary="Only used when auto-detect is off"
+            android:title="DPI manual"
             android:inputType="number"
             android:defaultValue="160" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Audio">
-        <ListPreference
-            android:key="audio_sample_rate"
-            android:title="Sample rate"
-            android:entries="@array/sample_rate_entries"
-            android:entryValues="@array/sample_rate_values"
-            android:defaultValue="48000" />
-        <SwitchPreferenceCompat
-            android:key="audio_stereo"
-            android:title="Stereo"
-            android:defaultValue="true" />
-    </PreferenceCategory>
-
     <PreferenceCategory android:title="Android Auto">
-        <Preference
-            android:key="car_profiles"
-            android:title="Car profiles"
-            android:summary="Save/load video and AA settings per car (screen shape, resolution, fill mode, etc.)" />
         <SwitchPreferenceCompat
             android:key="video_downscale_720p"
-            android:title="Downscale resolution"
-            android:summary="Send AA a 720p frame instead of 1080p -- fewer pixels for the same adaptive bitrate to cover, less blocky. Separate from Custom resolution below."
+            android:title="Maksimal 720p"
+            android:summary="Android Auto tidak dikirim lebih dari 1280×720. Layar head unit seperti XL7 (1024×600) lebih ringan dan mulus."
             android:defaultValue="true" />
         <SwitchPreferenceCompat
             android:key="video_light_stream"
-            android:title="Lighter stream (slow car screens)"
-            android:summary="Cap what the car receives at 1280x720, 30 fps and 2.5 Mbps even if it asks for more. Softer picture, but it stops stuttering on head units whose decoder cannot keep up."
+            android:title="Stream ringan"
+            android:summary="Batasi ke 1280×720, 30 fps, 2,5 Mbps meski head unit meminta lebih. Gambar lebih lembut, tapi tidak patah-patah."
             android:defaultValue="false" />
         <ListPreference
             android:key="aa_fill_mode"
-            android:title="Car screen fill"
-            android:summary="AA has no resolution matching this car's screen shape, so one of these is unavoidable"
+            android:title="Isi layar mobil"
+            android:summary="Fit: tidak ada yang terpotong. Fill: penuh, tepi sedikit terpotong."
             android:entries="@array/aa_fill_mode_entries"
             android:entryValues="@array/aa_fill_mode_values"
             android:defaultValue="fit" />
         <ListPreference
             android:key="aa_audio_route"
-            android:title="Mic / speaker for Android Auto"
-            android:summary="Which device handles AA voice/media audio in and out"
+            android:title="Mikrofon / speaker Android Auto"
             android:entries="@array/aa_audio_route_entries"
             android:entryValues="@array/aa_audio_route_values"
             android:defaultValue="phone_direct" />
         <SwitchPreferenceCompat
             android:key="aa_auto_crop"
-            android:title="Auto-crop to car screen shape"
-            android:summary="Computes the AA video crop automatically from this car's real screen size, instead of a plain letterbox. Turn off if the picture looks worse than Fit/Fill alone."
+            android:title="Potong otomatis ke bentuk layar"
+            android:summary="Android Auto menggambar pas dengan rasio layar mobil, tanpa bingkai hitam."
             android:defaultValue="true" />
         <SwitchPreferenceCompat
+            android:key="aa_dev_head_unit"
+            android:title="Identitas head unit developer (Fermata Auto)"
+            android:summary="Mengaku sebagai Google Desktop Head Unit agar Android Auto mengizinkan Fermata Auto."
+            android:defaultValue="false" />
+        <SwitchPreferenceCompat
             android:key="keep_phone_music_control"
-            android:title="Keep steering-wheel media keys on phone"
-            android:summary="Omit AA media control channels so Bluetooth AVRCP Next/Prev steering-wheel buttons control your phone's music app directly"
+            android:title="Kontrol musik via tombol setir (XL7)"
+            android:summary="Biarkan tombol Next/Prev setir mengontrol pemutar musik HP lewat Bluetooth AVRCP."
             android:defaultValue="true" />
         <SwitchPreferenceCompat
             android:key="gps_driving_lock"
-            android:title="Lock UI while driving (GPS speed)"
-            android:summary="Report driving status from GPS speed (>10 km/h). Turn off to always report parked so Edit/Customize and typing stay unlocked."
+            android:title="Kunci input saat mobil berjalan (GPS)"
+            android:summary="Matikan agar keyboard &amp; Edit/Customize tetap terbuka."
             android:defaultValue="false" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Connection">
+    <PreferenceCategory android:title="Profil &amp; USB">
+        <Preference
+            android:key="car_profiles"
+            android:title="Profil mobil"
+            android:summary="Simpan atau muat preset pengaturan untuk tiap mobil" />
         <SwitchPreferenceCompat
             android:key="auto_reconnect_usb"
-            android:title="Auto-reconnect"
-            android:summary="Reconnect automatically if the USB link drops"
+            android:title="Sambung ulang otomatis USB"
             android:defaultValue="true" />
         <ListPreference
             android:key="usb_role_override"
-            android:title="USB role override (debug)"
-            android:summary="Confirmed: phone is the USB accessory, head unit is the host. Only override for testing."
+            android:title="Override peran USB"
             android:entries="@array/usb_role_entries"
             android:entryValues="@array/usb_role_values"
             android:defaultValue="auto" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Updates">
+    <PreferenceCategory android:title="Pembaruan">
         <SwitchPreferenceCompat
             android:key="update_auto_check"
-            android:title="Check automatically"
-            android:summary="Check once per app launch; only notifies when something newer actually exists"
+            android:title="Cek otomatis"
+            android:summary="Cek sekali setiap aplikasi dibuka"
             android:defaultValue="true" />
         <Preference
             android:key="check_for_updates_now"
-            android:title="Check for updates now" />
+            android:title="Cek pembaruan sekarang" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Debug">
+        <Preference
+            android:key="steering_test"
+            android:title="@string/steering_test_title"
+            android:summary="@string/steering_test_summary" />
         <SwitchPreferenceCompat
             android:key="debug_verbose_logging"
-            android:title="Protocol sniffer"
-            android:summary="Log every CarbitLink/Android Auto control message with a hex preview, including video/audio frames (noisy -- exported from Developer tools)"
+            android:title="Log protokol lengkap"
+            android:summary="Catat setiap pesan CarbitLink/Android Auto (log jadi besar)"
             android:defaultValue="false" />
         <SwitchPreferenceCompat
             android:key="debug_overlay"
-            android:title="On-screen debug overlay"
-            android:summary="Show fps/bitrate/drops over the mirror, AA session, and this app's own screen"
+            android:title="Overlay debug di layar mobil"
+            android:summary="Tampilkan fps, bitrate dan frame hilang di pojok layar"
             android:defaultValue="false" />
         <SwitchPreferenceCompat
             android:key="auto_save_crash_log"
-            android:title="Auto-save crash log to Downloads"
-            android:summary="On a crash, save the current log straight to Downloads automatically -- no need to dig through Developer tools afterward"
+            android:title="Simpan log crash ke Downloads"
             android:defaultValue="true" />
         <Preference
             android:key="developer_tools"
             android:title="Developer tools"
-            android:summary="Log export, Car Preview" />
+            android:summary="AA TLS receiver, protocol sniffer &amp; preview" />
     </PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

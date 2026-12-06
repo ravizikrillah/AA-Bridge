@@ -8,12 +8,57 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 
 class SettingsActivity : AppCompatActivity() {
+
+    override fun attachBaseContext(newBase: android.content.Context) =
+        super.attachBaseContext(dev.caraalink.LocaleWrap.wrap(newBase))
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val root = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundColor(0xFF0B0D10.toInt())
+            fitsSystemWindows = true
+        }
+        val header = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            val padH = (12 * resources.displayMetrics.density).toInt()
+            val padV = (10 * resources.displayMetrics.density).toInt()
+            setPadding(padH, padV, padH, padV)
+        }
+        val backBtn = android.widget.ImageButton(this).apply {
+            setImageResource(androidx.appcompat.R.drawable.abc_ic_ab_back_material)
+            setColorFilter(0xFF22C55E.toInt())
+            background = null
+            val size = (44 * resources.displayMetrics.density).toInt()
+            layoutParams = android.widget.LinearLayout.LayoutParams(size, size)
+            setOnClickListener { finish() }
+        }
+        val titleView = android.widget.TextView(this).apply {
+            text = getString(dev.caraalink.R.string.settings_advanced).uppercase()
+            setTextColor(0xFF22C55E.toInt())
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            letterSpacing = 0.08f
+        }
+        header.addView(backBtn)
+        header.addView(titleView)
+
+        val container = android.widget.FrameLayout(this).apply {
+            id = android.view.View.generateViewId()
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            )
+        }
+        root.addView(header)
+        root.addView(container)
+        setContentView(root)
+
         if (savedInstanceState == null) {
             supportFragmentManager
                 .beginTransaction()
-                .replace(android.R.id.content, RootPreferenceFragment())
+                .replace(container.id, RootPreferenceFragment())
                 .commit()
         }
     }
@@ -27,7 +72,7 @@ class SettingsActivity : AppCompatActivity() {
         private val videoSettingKeys = setOf(
             "car_orientation", "video_resolution_mode", "video_resolution_custom_width",
             "video_resolution_custom_height", "video_frame_rate", "video_dpi_auto", "video_dpi_manual",
-            "aa_auto_crop", "video_downscale_720p",
+            "aa_auto_crop", "video_downscale_720p", "aa_dev_head_unit",
         )
         private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key in videoSettingKeys) {
@@ -56,6 +101,10 @@ class SettingsActivity : AppCompatActivity() {
 
             findPreference<Preference>("developer_tools")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), dev.caraalink.diagnostics.DeveloperToolsActivity::class.java))
+                true
+            }
+            findPreference<Preference>("steering_test")?.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), SteeringTestActivity::class.java))
                 true
             }
             findPreference<Preference>("car_profiles")?.setOnPreferenceClickListener {

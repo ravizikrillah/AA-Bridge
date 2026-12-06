@@ -101,7 +101,11 @@ object AaServiceDiscovery {
     const val CHANNEL_VENDOR_EXTENSION = 16
     const val CHANNEL_GENERIC_NOTIFICATION = 17
     const val CHANNEL_WIFI_PROJECTION = 18
+    const val DHU_MAKE = "Google"
+    const val DHU_MODEL = "Desktop Head Unit"
+
     const val CHANNEL_INPUT_SOURCE = 8
+    const val CHANNEL_NAVIGATION_STATUS = 19
 
     data class Config(
         val resolution: AaResolution = AaResolution.R1920X1080,
@@ -126,6 +130,8 @@ object AaServiceDiscovery {
         val phoneMediaAudio: Boolean = false,
         /** Omit AA's media playback/browser channels so AVRCP keys stay with the phone's music app. */
         val keepPhoneMusicControl: Boolean = false,
+        /** Report as Google Desktop Head Unit so Android Auto allows Fermata Auto. */
+        val devHeadUnit: Boolean = false,
     )
 
     /**
@@ -234,6 +240,7 @@ object AaServiceDiscovery {
             widthMargin = widthMargin, heightMargin = heightMargin,
             phoneMediaAudio = AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.PHONE_DIRECT,
             keepPhoneMusicControl = AppSettings.keepPhoneMusicControl(context),
+            devHeadUnit = AppSettings.devHeadUnitIdentity(context),
         )
     }
 
@@ -361,13 +368,14 @@ object AaServiceDiscovery {
             .message(1, ping) // ping_configuration
             .build()
 
+        val make = if (config.devHeadUnit) DHU_MAKE else "AA Bridge"
         val headUnitInfo = AaProtobuf.Writer()
-            .string(1, "AA Bridge")   // make
-            .string(2, "Universal")   // model
+            .string(1, make)                                              // make
+            .string(2, if (config.devHeadUnit) DHU_MODEL else "Universal") // model
             .string(3, "2026")        // year
             .string(4, "caraalink")   // vehicle_id
-            .string(5, "AA Bridge")   // head_unit_make
-            .string(6, "AA Bridge")   // head_unit_model
+            .string(5, make)                                              // head_unit_make
+            .string(6, if (config.devHeadUnit) DHU_MODEL else "AA Bridge") // head_unit_model
             .string(7, "1")           // head_unit_software_build
             .string(8, "0.1.0")       // head_unit_software_version
             .build()
@@ -449,6 +457,13 @@ object AaServiceDiscovery {
             .build()
 
         val builder = AaProtobuf.Writer()
+        if (config.devHeadUnit) {
+            builder.string(2, DHU_MAKE)
+                .string(3, DHU_MODEL)
+                .string(7, DHU_MAKE)
+                .string(8, DHU_MODEL)
+        }
+        builder
             .message(1, videoService)                // channels (repeated)
             .message(1, audioService)
             .message(1, inputService)
