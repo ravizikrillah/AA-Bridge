@@ -187,4 +187,18 @@ object AppSettings {
 
     fun updateAutoCheck(context: Context): Boolean =
         prefs(context).getBoolean("update_auto_check", true)
+
+    /**
+     * When on (default), omit AA's media_playback/media_browser channels so
+     * Bluetooth AVRCP steering-wheel keys (Next/Prev) stay with the phone's music app.
+     */
+    fun keepPhoneMusicControl(context: Context): Boolean =
+        prefs(context).getBoolean("keep_phone_music_control", true)
+
+    /**
+     * When on, report moving/driving status to AA from GPS speed (>10 km/h).
+     * When off (default), always report parked/unrestricted so Edit/Customize & keyboard stay unlocked.
+     */
+    fun gpsDrivingLock(context: Context): Boolean =
+        prefs(context).getBoolean("gps_driving_lock", false)
 }

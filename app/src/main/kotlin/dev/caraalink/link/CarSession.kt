@@ -465,7 +465,11 @@ class CarSession(
 
     override fun onKey(key: Int) {
         logger.log("car key $key")
-        if (key == MirrorControlChannel.KEY_HOME || key == MirrorControlChannel.KEY_BACK) closeAa()
+        if (key == MirrorControlChannel.KEY_HOME || key == MirrorControlChannel.KEY_BACK) {
+            closeAa()
+        } else {
+            CarKeyDispatcher.dispatch(context, logger, key)
+        }
     }
 
     override fun onDataStreamOpen(stream: MirrorStream) {

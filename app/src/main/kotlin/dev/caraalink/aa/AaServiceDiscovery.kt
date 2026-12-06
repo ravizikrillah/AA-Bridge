@@ -83,6 +83,9 @@ object AaServiceDiscovery {
 
     /** `SensorType` (sensorsource/message/SensorType.proto) */
     const val SENSOR_LOCATION = 1
+    const val SENSOR_SPEED = 3
+    const val SENSOR_PARKING_BRAKE = 7
+    const val SENSOR_GEAR = 8
     const val SENSOR_NIGHT_MODE = 10
     const val SENSOR_DRIVING_STATUS_DATA = 13
 
@@ -120,6 +123,8 @@ object AaServiceDiscovery {
         val driverPosition: Int = DRIVER_POSITION_LEFT,
         /** Declare only the required system sink, so AA plays media and guidance on the phone itself. */
         val phoneMediaAudio: Boolean = false,
+        /** Omit AA's media playback/browser channels so AVRCP keys stay with the phone's music app. */
+        val keepPhoneMusicControl: Boolean = false,
     )
 
     /**
@@ -198,11 +203,7 @@ object AaServiceDiscovery {
         // Same principle as Custom resolution above: a manually-set DPI is
         // still the owner's explicit choice, honoured in preview too --
         // only the *auto* case gets overridden with the phone's own density.
-        val density = if (preview && AppSettings.videoDpiAuto(context)) {
-            context.resources.displayMetrics.densityDpi
-        } else {
-            AppSettings.videoDpi(context, resolution.width, resolution.height)
-        }
+        val density = AppSettings.videoDpi(context, resolution.width, resolution.height)
         // Advertise the touchscreen at the CONTENT size, not the full video
         // frame -- confirmed from mrmees/open-android-auto's own docs
         // (docs/video-resolution.md, GPL-3.0, facts only): "Touches in the
@@ -231,6 +232,7 @@ object AaServiceDiscovery {
             touchHeight = (resolution.height - heightMargin).coerceAtLeast(1),
             widthMargin = widthMargin, heightMargin = heightMargin,
             phoneMediaAudio = AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.PHONE_DIRECT,
+            keepPhoneMusicControl = AppSettings.keepPhoneMusicControl(context),
         )
     }
 
@@ -377,6 +379,11 @@ object AaServiceDiscovery {
                     .message(1, AaProtobuf.Writer().int(1, SENSOR_DRIVING_STATUS_DATA).build())
                     .message(1, AaProtobuf.Writer().int(1, SENSOR_LOCATION).build())
                     .message(1, AaProtobuf.Writer().int(1, SENSOR_NIGHT_MODE).build())
+                    // Reported from GPS speed, else parked (AaSessionProbe), so Android Auto
+                    // doesn't treat it as moving and pause lists or block Edit/Customize & typing.
+                    .message(1, AaProtobuf.Writer().int(1, SENSOR_SPEED).build())
+                    .message(1, AaProtobuf.Writer().int(1, SENSOR_PARKING_BRAKE).build())
+                    .message(1, AaProtobuf.Writer().int(1, SENSOR_GEAR).build())
                     .build(),
             )
             .build()
@@ -407,18 +414,24 @@ object AaServiceDiscovery {
         // (checked against their .proto), so an empty body is valid. Skipped on
         // purpose: bluetooth (required car_address), navigation_status (required
         // interval + cluster type) -- nothing to guess about those yet.
-        val emptyServiceExtra = listOf(
+        val extraServiceDefinitions = listOf(
             CHANNEL_MEDIA_PLAYBACK_STATUS to 9,   // media_playback_service
             CHANNEL_PHONE_STATUS to 10,           // phone_status_service
             CHANNEL_MEDIA_BROWSER to 11,          // media_browser_service
             CHANNEL_GENERIC_NOTIFICATION to 13,   // generic_notification_service
             CHANNEL_WIFI_PROJECTION to 14,        // wifi_projection_service
-        ).map { (channel, field) ->
-            AaProtobuf.Writer()
-                .int(1, channel)
-                .message(field, ByteArray(0))
-                .build()
-        }
+        )
+        val emptyServiceExtra = extraServiceDefinitions
+            .filterNot { (channel, _) ->
+                config.keepPhoneMusicControl &&
+                    (channel == CHANNEL_MEDIA_PLAYBACK_STATUS || channel == CHANNEL_MEDIA_BROWSER)
+            }
+            .map { (channel, field) ->
+                AaProtobuf.Writer()
+                    .int(1, channel)
+                    .message(field, ByteArray(0))
+                    .build()
+            }
 
         val vendorExtension = AaProtobuf.Writer()
             .string(1, config.displayName)   // VendorExtensionService.name (required)

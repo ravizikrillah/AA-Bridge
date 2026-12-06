@@ -67,6 +67,18 @@ class AaSessionProbe(
         private const val TAG = "AaSessionProbe"
         private const val SHUTDOWN_ACK_TIMEOUT_MS = 1_000L
         private const val SENSOR_NIGHT_MODE = 10L
+        private const val SENSOR_SPEED = 3L
+        private const val SENSOR_PARKING_BRAKE = 7L
+        private const val SENSOR_GEAR = 8L
+        private const val SENSOR_DRIVING_STATUS = 13L
+        private val DRIVING_SENSORS = setOf(SENSOR_SPEED, SENSOR_PARKING_BRAKE, SENSOR_GEAR, SENSOR_DRIVING_STATUS)
+        private const val DRIVING_STATUS_UNRESTRICTED = 0
+        /** NO_VIDEO 1 + NO_KEYBOARD_INPUT 2 + NO_CONFIG 8 + LIMIT_MESSAGE_LEN 16; voice input stays on. */
+        private const val DRIVING_STATUS_MOVING = 27
+        /** `Gear.GEAR_DRIVE` */
+        private const val GEAR_DRIVE = 100
+        /** `Gear.GEAR_PARK` */
+        private const val GEAR_PARK = 101
 
         @Volatile
         var active: AaSessionProbe? = null
@@ -522,12 +534,37 @@ class AaSessionProbe(
                 runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }
                     .onFailure { logger.log("SENSOR_EVENT send failed: $it") }
             }
+            // Driving sensors. Without them Android Auto assumes the car is moving:
+            // it blocks Edit/Customize, typing and search and pauses lists.
+            val drivingSensorsStarted = HashSet<Long>()
+            var movingSent = false
+            fun sendDriving(type: Long, speed: Float?) {
+                val reading = when (type) {
+                    SENSOR_DRIVING_STATUS -> AaProtobuf.Writer().int(1, if (speed != null) DRIVING_STATUS_MOVING else DRIVING_STATUS_UNRESTRICTED)
+                    SENSOR_SPEED -> AaProtobuf.Writer().int(1, ((speed ?: 0f) * 1000).toInt()) // speed_e3, mm/s
+                    SENSOR_PARKING_BRAKE -> AaProtobuf.Writer().bool(1, speed == null)
+                    SENSOR_GEAR -> AaProtobuf.Writer().int(1, if (speed != null) GEAR_DRIVE else GEAR_PARK)
+                    else -> return
+                }.build()
+                // SensorBatch's field number for each reading is its SensorType number.
+                val batch = AaProtobuf.Writer().message(type.toInt(), reading).build()
+                runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }
+                    .onFailure { logger.log("SENSOR_EVENT driving type=$type send failed: $it") }
+            }
             while ((running.get() || draining) && (everEstablished || index < config.maxMessages)) {
                 index++
+                val drivingSpeed = DrivingMonitor.movingSpeed(context)
+                val drivingChanged = (drivingSpeed != null) != movingSent
+                if (drivingChanged) {
+                    movingSent = drivingSpeed != null
+                    logger.log("driving lock: ${if (movingSent) "moving" else "stopped"}")
+                    for (type in drivingSensorsStarted) sendDriving(type, drivingSpeed)
+                }
                 if (System.currentTimeMillis() - lastPingSentAt > 5_000) {
                     lastPingSentAt = System.currentTimeMillis()
                     sendPing(channel)
                     if (nightSensorStarted) sendNightIfChanged()
+                    for (type in drivingSensorsStarted) sendDriving(type, drivingSpeed)
                 }
                 val message = channel.receiveMessage()
                 lastMessageAt = System.currentTimeMillis()
@@ -734,6 +771,11 @@ class AaSessionProbe(
                         logger.log("RX SENSOR_MESSAGE_REQUEST on SENSOR type=$sensorType")
                         val response = AaProtobuf.Writer().int(1, 0).build() // status = STATUS_SUCCESS
                         channel.sendChannelSpecific(message.channelId, AaFraming.MSG_SENSOR_RESPONSE, response)
+                        if (sensorType != null && sensorType in DRIVING_SENSORS) {
+                            drivingSensorsStarted += sensorType
+                            logger.log("TX SENSOR_EVENT driving type=$sensorType moving=${drivingSpeed != null}")
+                            sendDriving(sensorType, drivingSpeed)
+                        }
                         if (sensorType == SENSOR_NIGHT_MODE) {
                             nightSensorStarted = true
                             sendNightIfChanged()

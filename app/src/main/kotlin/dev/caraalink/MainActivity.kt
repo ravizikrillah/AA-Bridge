@@ -73,9 +73,13 @@ class MainActivity : ComponentActivity() {
                     if (screen == Screen.HOME) fromSettings = false
                 }
                 val openNearby = { from: Screen -> nearbyFrom = from; screen = Screen.NEARBY }
-                BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { back() }
+                BackHandler(enabled = screen != Screen.HOME) { back() }
                 when (screen) {
-                    Screen.SETUP -> SetupScreen(onDone = { screen = Screen.HOME }, onOpenNearby = { openNearby(Screen.SETUP) })
+                    Screen.SETUP -> SetupScreen(
+                        onDone = { screen = Screen.HOME },
+                        onCancel = back,
+                        onOpenNearby = { openNearby(Screen.SETUP) },
+                    )
                     Screen.HOME -> HomeScreen(
                         onOpenSettings = { screen = Screen.SETTINGS },
                         onOpenNearby = { openNearby(Screen.HOME) },
