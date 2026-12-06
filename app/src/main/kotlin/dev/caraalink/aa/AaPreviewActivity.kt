@@ -16,6 +16,7 @@ class AaPreviewActivity : Activity() {
     private var decoder: AaVideoDecoder? = null
     private var probe: AaSessionProbe? = null
     private var browserHandle: dev.caraalink.video.CarBrowserOverlay.Handle? = null
+    private var avrcpBridge: dev.caraalink.link.CarAvrcpBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,6 +115,12 @@ class AaPreviewActivity : Activity() {
                 }
                 probe = target
                 if (AaSessionProbe.active == null) target.start()
+                if (avrcpBridge == null) {
+                    avrcpBridge = dev.caraalink.link.CarAvrcpBridge(
+                        this@AaPreviewActivity,
+                        dev.caraalink.diagnostics.DiagnosticLogger(this@AaPreviewActivity, "aa-preview"),
+                    ).also { it.start() }
+                }
             }
 
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) {}
@@ -137,6 +144,8 @@ class AaPreviewActivity : Activity() {
     }
 
     override fun onDestroy() {
+        avrcpBridge?.stop()
+        avrcpBridge = null
         browserHandle?.destroy()
         browserHandle = null
         super.onDestroy()

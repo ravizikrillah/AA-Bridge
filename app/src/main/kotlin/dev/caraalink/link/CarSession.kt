@@ -70,6 +70,7 @@ class CarSession(
     }
     @Volatile private var mediaPlaying = false
     @Volatile private var playbackRegistered = false
+    private val avrcpBridge by lazy { CarAvrcpBridge(context, logger) }
 
     private fun acquireBluetoothAudio(playing: Boolean) {
         val body = org.json.JSONObject().put("sendPlayEvent", playing).toString().toByteArray(Charsets.UTF_8)
@@ -81,6 +82,7 @@ class CarSession(
     }
 
     private fun registerBluetoothAudioHooks() {
+        avrcpBridge.start()
         if (!playbackRegistered) {
             playbackRegistered = true
             runCatching {
@@ -92,6 +94,7 @@ class CarSession(
     }
 
     private fun unregisterBluetoothAudioHooks() {
+        avrcpBridge.stop()
         dev.caraalink.aa.AaReconnectBus.onAaMediaPlaying = null
         if (playbackRegistered) {
             playbackRegistered = false
